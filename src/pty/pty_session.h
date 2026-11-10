@@ -7,7 +7,7 @@ namespace sandpiper::pty {
 class pty {
  public:
   ~pty() { close(); }
-  pid_t open();
+  int open(const char* shell = nullptr);
   pid_t close();
   int get_master_fd() const { return master_fd; }
 

@@ -7,8 +7,8 @@
 #include <iostream>
 
 namespace sandpiper::pty {
-pid_t pty::open() {
-  // fork PTY and run shell (is not default, bash)
+int pty::open(const char* shell) {
+  // fork PTY and run shell (user default shell)
   // Set slave_pid and master_fd
   // Return: master_fd (error -1)
   pid_t pid = ::forkpty(&master_fd, nullptr, nullptr, nullptr);
@@ -16,7 +16,16 @@ pid_t pty::open() {
     std::cerr << "forkpty failed." << std::endl;
     std::exit(-1);
   } else if (pid == 0) {
-    execlp("/bin/bash", "/bin/bash", nullptr);
+    const char* shell_;
+    if (shell == nullptr) {
+      shell_ = std::getenv("SHELL");
+    }
+    if (shell_ == nullptr) {
+      shell_ = "/bin/bash";
+    }
+    execlp(shell_, shell_, nullptr);
+    std::cerr << "execlp failed." << std::endl;
+    ::_exit(1);
   } else {
     slave_pid = pid;
     return master_fd;
