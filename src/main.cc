@@ -1,30 +1,31 @@
 // copyright (c) 2026 K10-K10
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
-#include <sstream>
-#include "pty/execute.h"
 
-std::vector<std::string> tokenize(const std::string& input) {
-    std::vector<std::string> tokens;
-    std::istringstream stream(input);
-    std::string token;
-    while (stream >> token) {
-        tokens.push_back(token);
-    }
-    return tokens;
-}
+#include "pty/pty_session.h"
 
 int main() {
-  std::string line;
-    while (true) {
-        std::cout << "myshell> " << std::flush;
-        if (!std::getline(std::cin, line)) {
-            break; // EOF (Ctrl+D)
-        }
-        auto args = tokenize(line);
-        sandpiper::pty::execute(args);
+  sandpiper::pty::pty pty;
+  int fd = pty.open();
+  const char* c = "echo $0\n";
+  write(fd, c, 8);
+  char buffer[1024];
+  while (true) {
+    ssize_t bytes_read = read(fd, buffer, 1023);
+    if (bytes_read > 0) {
+      std::cout << "bytes:" << bytes_read << std::endl;
+      buffer[bytes_read] = '\0';
+      std::cout << "buff:" << buffer << std::endl;
     }
-    return 0;
+    if (bytes_read == 0) {
+      break;
+    } else {
+      buffer[bytes_read] = '\0';
+      std::cout << "Error:" << buffer << std::endl;
+    }
+  }
+  pty.close();
   return 0;
 }
