@@ -8,7 +8,6 @@
 #include <vector>
 
 namespace sandpiper::pty {
-
 int execute(const std::vector<std::string>& args) {
   if (args.empty()) {
     return -1;
@@ -45,7 +44,7 @@ int execute(const std::vector<std::string>& args) {
     sandpiper::pty::exit(1);
   } else if (pid > 0) {
     int status;
-    waitpid(pid, &status, 0);
+    waitpid(pid, &status, WNOHANG);
     return status;
   } else {
     perror("fork failed");
