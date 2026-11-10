@@ -1,4 +1,4 @@
-#include "PTY/Engine/execute.h"
+#include "pty/execute.h"
 
 #include <sys/wait.h>
 #include <unistd.h>
@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace sandpiper::engine {
+namespace sandpiper::pty {
 
 int execute(const std::vector<std::string>& args) {
   if (args.empty()) {
@@ -16,7 +16,7 @@ int execute(const std::vector<std::string>& args) {
 
   // Internal command handling
   if (args[0] == "exit") {
-    sandpiper::engine::exit(0);  // No return
+    sandpiper::pty::exit(0);  // No return
   }
   if (args[0] == "sandpiper") {
     std::cout << "Sandpiper is a terminal emulator written in C++.\n"
@@ -42,7 +42,7 @@ int execute(const std::vector<std::string>& args) {
 
     execvp(c_args[0], c_args.data());
     perror("execvp failed");
-    sandpiper::engine::exit(1);
+    sandpiper::pty::exit(1);
   } else if (pid > 0) {
     int status;
     waitpid(pid, &status, 0);

@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace sandpiper::engine {
+namespace sandpiper::pty {
 int execute(const std::vector<std::string>& args);
 [[noreturn]] void exit(int status);
 }  // namespace sandpiper::engine

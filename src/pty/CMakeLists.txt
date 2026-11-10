@@ -2,7 +2,8 @@ cmake_minimum_required(VERSION 3.13)
 project(PTY CXX)
 
 add_library(pty STATIC
-    Engine/execute.cc
+    execute.cc
+    read_rc.cc
 )
 
 target_include_directories(pty PUBLIC
