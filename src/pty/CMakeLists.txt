@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.13)
 project(PTY CXX)
 
 add_library(pty STATIC
-    execute.cc
+    pty_session.cc
     read_rc.cc
 )
 
