@@ -1,3 +1,4 @@
+#include <poll.h>
 #include <pty.h>
 #include <pty/pty_session.h>
 #include <sys/wait.h>
@@ -27,10 +28,22 @@ int pty::open(const char* shell) {
     std::cerr << "execlp failed." << std::endl;
     ::_exit(1);
   } else {
+    this->stdin_pollfd.fd = 0;
+    this->stdin_pollfd.events = POLLIN;
+    this->stdin_fds.push_back(this->stdin_pollfd);
+    this->pty_pollfd.fd = master_fd;
+    this->pty_pollfd.events = POLLIN;
+    this->pty_fds.push_back(pty_pollfd);
     slave_pid = pid;
     return master_fd;
   }
   return -1;
+}
+
+int pty::run_loop() {
+  while (true) {
+    int stdin_res = poll(pty_fds.data(), pty_fds.size(), -1);
+  }
 }
 
 int pty::close() {
