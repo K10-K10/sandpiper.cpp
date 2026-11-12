@@ -18,8 +18,7 @@ class pty {
   int write_input();
 
  private:
-  std::vector<pollfd> stdin_fds;
-  std::vector<pollfd> pty_fds;
+  std::vector<pollfd> fds;
   pollfd stdin_pollfd;
   pollfd pty_pollfd;
   int slave_pid;
