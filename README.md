@@ -3,4 +3,4 @@
 ## Dependencies
 - [CMake](https://cmake.org/)
 - [OpenGL](https://www.opengl.org/)
-- [GLFW](https://www.glfw.org/)
+- [GLAD](https://github.com/Dav1dde/glad)
