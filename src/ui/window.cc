@@ -1,0 +1,56 @@
+#include "ui/window.h"
+
+// clang-format off
+#include <glad/gl.h>
+#include <GLFW/glfw3.h>
+// clang-format on
+
+#include <iostream>
+
+namespace sandpiper::ui {
+int Window::open_window() {
+  if (!glfwInit()) {
+    std::cerr << "Failed to initialize GLFW" << std::endl;
+    return -1;
+  }
+
+  glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+  glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+  glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+
+  this->window_ =
+      glfwCreateWindow(this->width_, this->length_, title_, nullptr, nullptr);
+  if (!this->window_) {
+    std::cerr << "Failed to create GLFW window" << std::endl;
+    glfwTerminate();
+    return -1;
+  }
+  glfwMakeContextCurrent(this->window_);
+
+  int version = gladLoadGL(glfwGetProcAddress);
+  if (version == 0) {
+    std::cerr << "Failed to initialize GLAD" << std::endl;
+    return -1;
+  }
+  return 0;
+}
+
+int Window::close_window() {
+  glfwDestroyWindow(this->window_);
+  glfwTerminate();
+  if (window_) {
+    this->window_ = nullptr;
+  }
+  return 0;
+}
+
+void Window::begin_frame() {
+  glClearColor(0.1f, 0.1f, 0.12f, 1.0f);
+  glClear(GL_COLOR_BUFFER_BIT);
+}
+
+void Window::end_frame() {
+  glfwSwapBuffers(window_);
+  glfwPollEvents();
+}
+}  // namespace sandpiper::ui
