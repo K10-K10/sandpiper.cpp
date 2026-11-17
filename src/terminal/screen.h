@@ -29,7 +29,7 @@ struct Cell {
 class Screen {
  public:
   Screen(uint16_t width, uint16_t height) : width_(width), height_(height) {
-    grid_.resize(width * height);
+    grid_.resize(width * height, Cell());
   };
   ~Screen() = default;
 
@@ -40,6 +40,9 @@ class Screen {
 
  private:
   bool is_range(uint16_t w, uint16_t h);
+  int insert_cell(
+      std::vector<Cell>&, uint16_t x, uint16_t y,
+      Cell c);  // insert cell EOL. Retrun size(e.g. 1,2) when line break.
 
  public:
   void clear();
