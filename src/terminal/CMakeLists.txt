@@ -3,6 +3,7 @@ project(terminal CXX)
 
 add_library(terminal STATIC
     read_rc.cc
+    screen.cc
 )
 
 target_include_directories(terminal PUBLIC
