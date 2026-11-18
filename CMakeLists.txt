@@ -6,12 +6,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_subdirectory(src/pty)
 add_subdirectory(src/ui)
+add_subdirectory(src/terminal)
 
 add_executable(sandpiper
     src/main.cc
 )
 
-target_link_libraries(sandpiper PRIVATE pty ui)
+target_link_libraries(sandpiper PRIVATE pty ui terminal)
 
 target_include_directories(sandpiper PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include

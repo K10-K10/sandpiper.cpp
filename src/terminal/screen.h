@@ -2,6 +2,7 @@
 #define SANDPIPER_TERMINAL_SCREEN_H_
 
 #include <cstdint>
+#include <deque>
 #include <vector>
 
 namespace sandpiper::terminal {
@@ -17,26 +18,39 @@ enum class CellFlags : uint16_t {
   SLOE_BLINK = 1 << 6,
   REVERSE = 1 << 7,
   STRIKETHROUGH = 1 << 8,
+  WRAPP = 1 << 9,
 };
 
 struct Cell {
   char32_t c = U' ';
   uint32_t bg = 0;  // continue previous
   uint32_t fg = 0;  // continue previous
-  CellFlags flags : 8 = CellFlags::NONE;
+  uint16_t flags = 0;
+
+  bool has_flag(CellFlags flag) const {
+    return (flags & static_cast<uint8_t>(flag)) != 0;
+  }
+  void add_flag(CellFlags flag) { flags |= static_cast<uint8_t>(flag); }
+  void remove_flag(CellFlags flag) { flags &= ~static_cast<uint8_t>(flag); }
+};
+
+struct Row {
+  std::vector<Cell> row;
+  bool is_continue = false;
 };
 
 class Screen {
  public:
   Screen(uint16_t width, uint16_t height) : width_(width), height_(height) {
-    grid_.resize(width * height, Cell());
+    active_grid_.resize(width * height, Cell());
   };
   ~Screen() = default;
 
   void resize(uint16_t width, uint16_t height);
 
+  void new_line(bool is_wrap = false);
   uint8_t move_cursor(uint16_t x, uint16_t y);
-  uint8_t insert(uint16_t x, uint16_t y, const std::vector<Cell>& cells);
+  uint8_t insert(uint16_t x, uint16_t y, Cell cell);
 
  private:
   bool is_range(uint16_t w, uint16_t h);
@@ -49,8 +63,10 @@ class Screen {
 
  private:
   uint16_t width_, height_;
-  uint16_t cursor_x = 0, cursor_y = 0;
-  std::vector<Cell> grid_;
+  uint16_t cursor_x_ = 0, cursor_y_ = 0;
+  std::vector<Cell> active_grid_;
+  std::deque<Row> deactivate_rows_;
+  uint16_t max_scrollback_ = 10000;
 };
 }  // namespace sandpiper::terminal
 
