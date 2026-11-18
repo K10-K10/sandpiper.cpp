@@ -50,13 +50,16 @@ class Screen {
 
   void new_line(bool is_wrap = false);
   uint8_t move_cursor(uint16_t x, uint16_t y);
-  uint8_t insert(uint16_t x, uint16_t y, Cell cell);
+  std::pair<uint16_t, uint16_t> insert(
+      uint16_t x, uint16_t y,
+      const std::vector<Cell>& cells);  // automatic wrapping
 
  private:
   bool is_range(uint16_t w, uint16_t h);
   int insert_cell(
       std::vector<Cell>&, uint16_t x, uint16_t y,
       Cell c);  // insert cell EOL. Retrun size(e.g. 1,2) when line break.
+  uint32_t calc_index(uint16_t x, uint16_t y);
 
  public:
   void clear();
