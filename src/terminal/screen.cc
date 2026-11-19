@@ -82,8 +82,41 @@ void Screen::new_line(bool is_wrap) {
 
 std::pair<uint16_t, uint16_t> Screen::insert(uint16_t x, uint16_t y,
                                              const std::vector<Cell>& cells) {
-  // Insert Cells. Support auto-matic wrapping.
-  // Return coordinate end of the new cells.
+  if (!is_range(x, y)) {
+    return {0, 0};
+  }
+
+  uint16_t cx = x;
+  uint16_t cy = y;
+  for (size_t i = 0; i < cells.size(); ++i) {
+    if (cx == this->width_ - 1 && cells[i].has_flag(CellFlags::WIDE_CHAR)) {
+      this->active_grid_[calc_index(cx, cy)] = Cell();
+      this->active_grid_[calc_index(cx, cy)].add_flag(CellFlags::WRAPP);
+      cx = 0;
+      if (cy + 1 >= this->height_) {
+        this->new_line(true);
+      } else {
+        cy++;
+      }
+    }
+    this->active_grid_[calc_index(cx, cy)] = cells[i];
+    if (cx == this->width_ - 1) {
+      this->active_grid_[calc_index(cx, cy)].add_flag(CellFlags::WRAPP);
+      cx = 0;
+      if (cy + 1 >= this->height_) {
+        this->new_line(true);
+      } else {
+        cy++;
+      }
+    } else {
+      cx++;
+    }
+  }
+  return {cx, cy};
+}
+
+bool Screen::end_of_line(uint16_t x) {
+  return ((x % this->width_) == (this->width_ - 1));
 }
 
 uint32_t Screen::calc_index(uint16_t x, uint16_t y) {

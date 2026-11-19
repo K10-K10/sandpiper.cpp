@@ -63,6 +63,7 @@ class Screen {
 
  public:
   void clear();
+  bool end_of_line(uint16_t x);
 
  private:
   uint16_t width_, height_;
