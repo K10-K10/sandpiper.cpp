@@ -12,7 +12,7 @@ class Window {
   Window(int length, int width, const char* title)
       : width_(width), length_(length), title_(title) {};
   ~Window() { close_window(); };
-  bool runnning() { return !glfwWindowShouldClose(this->window_); };
+  bool running() { return !glfwWindowShouldClose(this->window_); };
 
   int open_window();
   int close_window();
