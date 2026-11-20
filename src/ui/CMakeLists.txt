@@ -18,6 +18,7 @@ target_include_directories(ui PUBLIC
     ${FREETYPE_INCLUDE_DIRS}
     ${CMAKE_CURRENT_SOURCE_DIR}/..
     ${CMAKE_CURRENT_SOURCE_DIR}
+    terminal
 )
 
 target_link_libraries(ui PUBLIC
