@@ -131,8 +131,8 @@ void Screen::clear() {
 }
 
 bool Screen::is_range(uint16_t w, uint16_t h) {
-  bool good_w = 0 <= w && w < this->width_;
-  bool good_h = 0 <= h && h < this->height_;
+  bool good_w = 0 < w && w < this->width_;
+  bool good_h = 0 < h && h < this->height_;
   return good_w & good_h;
 }
 
