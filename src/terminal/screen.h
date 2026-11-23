@@ -61,10 +61,10 @@ class Screen {
       std::vector<Cell>&, uint16_t x, uint16_t y,
       Cell c);  // insert cell EOL. Retrun size(e.g. 1,2) when line break.
   uint32_t calc_index(uint16_t x, uint16_t y);
+  bool end_of_line(uint16_t x);
 
  public:
   void clear();
-  bool end_of_line(uint16_t x);
 
  private:
   uint16_t width_, height_;

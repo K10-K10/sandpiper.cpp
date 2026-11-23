@@ -106,20 +106,20 @@ void sandpiper::ui::Render::render(
       }
     }
   }
-};
+}
 
 void sandpiper::ui::Render::draw_char(const sandpiper::terminal::Cell& cell,
                                       uint16_t col, uint16_t row) {
   if (cell.c == U' ' || cell.c == 0 ||
-      cell.has_flag(sandpiper::terminal::CellFlags::WIDE_CHAR_SPACER) ||
-      cell.has_flag(sandpiper::terminal::CellFlags::NONE))
+      cell.has_flag(sandpiper::terminal::CellFlags::WIDE_CHAR_SPACER)) {
     return;
+  }
 
   const Glyph& g = get_glyph(cell.c);
   if (g.texture_id == 0) return;
 
-  float xpos = static_cast<float>(col + g.bearing_x);
-  float ypos = static_cast<float>(row + ascender_ - g.bearing_y);
+  float xpos = static_cast<float>(col * cell_width_ + g.bearing_x);
+  float ypos = static_cast<float>(row * cell_height_ + ascender_ - g.bearing_y);
   float w = static_cast<float>(g.width);
   float h = static_cast<float>(g.height);
 
