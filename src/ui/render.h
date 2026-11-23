@@ -26,6 +26,7 @@ struct Glyph {
 };
 
 class Render {
+ public:
   Render() = default;
   ~Render() {
     for (auto& [cp, g] : glyphs_) {
