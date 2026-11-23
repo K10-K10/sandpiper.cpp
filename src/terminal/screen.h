@@ -23,8 +23,8 @@ enum class CellFlags : uint16_t {
 
 struct Cell {
   char32_t c = U' ';
-  uint32_t bg = 0;  // continue previous
-  uint32_t fg = 0;  // continue previous
+  uint32_t bg = 0;  // continue previous #RRGGBB
+  uint32_t fg = 0;  // continue previous #RRGGBB
   uint16_t flags = 0;
 
   bool has_flag(CellFlags flag) const {
@@ -46,6 +46,7 @@ class Screen {
   };
   ~Screen() = default;
 
+  std::vector<Cell>& active_grid() { return this->active_grid_; };
   void resize(uint16_t width, uint16_t height);
 
   void new_line(bool is_wrap = false);
