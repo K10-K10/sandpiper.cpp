@@ -46,7 +46,10 @@ class Screen {
   };
   ~Screen() = default;
 
-  std::vector<Cell>& active_grid() { return this->active_grid_; };
+  std::vector<Cell>& active_grid() { return this->active_grid_; }
+  const std::vector<Cell>& active_grid() const { return this->active_grid_; }
+  uint16_t width() const { return this->width_; }
+  uint16_t height() const { return this->height_; }
   void resize(uint16_t width, uint16_t height);
 
   void new_line(bool is_wrap = false);

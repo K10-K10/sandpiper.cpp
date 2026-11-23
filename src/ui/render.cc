@@ -12,6 +12,7 @@
 #include <ft2build.h>
 #include FT_FREETYPE_H
 
+#include <algorithm>
 #include <cstdint>
 #include <iostream>
 #include <string>
@@ -26,49 +27,78 @@ bool sandpiper::ui::Render::setup(const std::string& font_path,
   }
   if (FT_New_Face(ft_, font_path.c_str(), 0, &face_)) {
     std::cerr << "Failed to load font: " << font_path << "\n";
+    FT_Done_FreeType(ft_);
+    ft_ = nullptr;
     return false;
   }
+
+  FT_Select_Charmap(face_, FT_ENCODING_UNICODE);
   FT_Set_Pixel_Sizes(face_, 0, font_size);
 
   if (FT_Load_Char(face_, 'M', FT_LOAD_RENDER) == 0) {
-    cell_width_ = static_cast<int>(face_->glyph->advance.x >> 6);
+    cell_width_ = std::max(1, static_cast<int>(face_->glyph->advance.x >> 6));
+  } else {
+    cell_width_ = std::max(1, static_cast<int>(font_size / 2));
   }
-  cell_height_ = static_cast<int>(face_->size->metrics.height >> 6);
+
+  int metrics_h = static_cast<int>(face_->size->metrics.height >> 6);
+  int bbox_h = static_cast<int>(
+      (face_->size->metrics.ascender - face_->size->metrics.descender) >> 6);
+  cell_height_ = std::max({1, metrics_h, bbox_h});
   ascender_ = static_cast<int>(face_->size->metrics.ascender >> 6);
 
+  glViewport(0, 0, win_width, win_height);
   glEnable(GL_BLEND);
   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
+  auto compile_shader = [](GLenum type, const char* src) -> GLuint {
+    GLuint s = glCreateShader(type);
+    glShaderSource(s, 1, &src, nullptr);
+    glCompileShader(s);
+    GLint ok = 0;
+    glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
+    if (!ok) {
+      char log[512];
+      glGetShaderInfoLog(s, 512, nullptr, log);
+      std::cerr << "Shader compile error: " << log << "\n";
+      glDeleteShader(s);
+      return 0;
+    }
+    return s;
+  };
+
   const char* vs_src = R"(
-      #version 330 core
-      layout (location = 0) in vec4 aVertex;
-      out vec2 TexCoords;
-      uniform mat4 uProjection;
-      void main() {
-        gl_Position = uProjection * vec4(aVertex.xy, 0.0, 1.0);
-        TexCoords = aVertex.zw;
-      }
-    )";
+    #version 330 core
+    layout (location = 0) in vec4 aVertex;
+    out vec2 TexCoords;
+    uniform mat4 uProjection;
+    void main() {
+      gl_Position = uProjection * vec4(aVertex.xy, 0.0, 1.0);
+      TexCoords = aVertex.zw;
+    }
+  )";
 
   const char* fs_src = R"(
-      #version 330 core
-      in vec2 TexCoords;
-      out vec4 FragColor;
-      uniform sampler2D uText;
-      uniform vec3 uTextColor;
-      void main() {
+    #version 330 core
+    in vec2 TexCoords;
+    out vec4 FragColor;
+    uniform sampler2D uText;
+    uniform vec3 uTextColor;
+    uniform vec3 uBgColor;
+    uniform int uIsBackground;
+    void main() {
+      if (uIsBackground == 1) {
+        FragColor = vec4(uBgColor, 1.0);
+      } else {
         float alpha = texture(uText, TexCoords).r;
         FragColor = vec4(uTextColor, alpha);
       }
-    )";
+    }
+  )";
 
-  GLuint vs = glCreateShader(GL_VERTEX_SHADER);
-  glShaderSource(vs, 1, &vs_src, nullptr);
-  glCompileShader(vs);
-
-  GLuint fs = glCreateShader(GL_FRAGMENT_SHADER);
-  glShaderSource(fs, 1, &fs_src, nullptr);
-  glCompileShader(fs);
+  GLuint vs = compile_shader(GL_VERTEX_SHADER, vs_src);
+  GLuint fs = compile_shader(GL_FRAGMENT_SHADER, fs_src);
+  if (!vs || !fs) return false;
 
   shader_ = glCreateProgram();
   glAttachShader(shader_, vs);
@@ -76,6 +106,15 @@ bool sandpiper::ui::Render::setup(const std::string& font_path,
   glLinkProgram(shader_);
   glDeleteShader(vs);
   glDeleteShader(fs);
+
+  GLint linked = 0;
+  glGetProgramiv(shader_, GL_LINK_STATUS, &linked);
+  if (!linked) {
+    char log[512];
+    glGetProgramInfoLog(shader_, 512, nullptr, log);
+    std::cerr << "Shader link error: " << log << "\n";
+    return false;
+  }
 
   glGenVertexArrays(1, &vao_);
   glGenBuffers(1, &vbo_);
@@ -92,43 +131,117 @@ bool sandpiper::ui::Render::setup(const std::string& font_path,
   this->font_size_ = font_size;
   this->win_width_ = win_width;
   this->win_height_ = win_height;
+
+  glUseProgram(shader_);
+  glUniform1i(glGetUniformLocation(shader_, "uText"), 0);
+  update_projection(win_width, win_height);
+
   return true;
+}
+
+void sandpiper::ui::Render::update_projection(uint16_t win_width,
+                                              uint16_t win_height) {
+  this->win_width_ = win_width;
+  this->win_height_ = win_height;
+
+  float L = 0.0f, R = static_cast<float>(win_width);
+  float T = 0.0f, B = static_cast<float>(win_height);
+  float ortho[16] = {
+      2.0f / (R - L),
+      0.0f,
+      0.0f,
+      0.0f,
+      0.0f,
+      2.0f / (T - B),
+      0.0f,
+      0.0f,
+      0.0f,
+      0.0f,
+      -1.0f,
+      0.0f,
+      -(R + L) / (R - L),
+      -(T + B) / (T - B),
+      0.0f,
+      1.0f,
+  };
+
+  glUseProgram(this->shader_);
+  glUniformMatrix4fv(glGetUniformLocation(this->shader_, "uProjection"), 1,
+                     GL_FALSE, ortho);
+}
+
+void sandpiper::ui::Render::cleanup() {
+  for (auto& [cp, g] : glyphs_) {
+    if (g.texture_id) {
+      glDeleteTextures(1, &g.texture_id);
+      g.texture_id = 0;
+    }
+  }
+  glyphs_.clear();
+
+  if (vbo_) {
+    glDeleteBuffers(1, &vbo_);
+    vbo_ = 0;
+  }
+  if (vao_) {
+    glDeleteVertexArrays(1, &vao_);
+    vao_ = 0;
+  }
+  if (shader_) {
+    glDeleteProgram(shader_);
+    shader_ = 0;
+  }
+
+  if (face_) {
+    FT_Done_Face(face_);
+    face_ = nullptr;
+  }
+  if (ft_) {
+    FT_Done_FreeType(ft_);
+    ft_ = nullptr;
+  }
 }
 
 void sandpiper::ui::Render::render(
     const std::vector<sandpiper::terminal::Cell>& screen) {
-  for (uint16_t y = 0; y < win_height_; ++y) {
-    for (uint16_t x = 0; x < win_width_; ++x) {
-      const auto& cell = screen[y * this->win_width_ + x];
+  if (cell_width_ == 0 || cell_height_ == 0) return;
+  const uint16_t columns =
+      static_cast<uint16_t>(std::min<uint32_t>(win_width_ / cell_width_,
+                                                UINT16_MAX));
+  const uint16_t rows =
+      static_cast<uint16_t>(std::min<uint32_t>(win_height_ / cell_height_,
+                                                UINT16_MAX));
+  for (uint16_t y = 0; y < rows; ++y) {
+    for (uint16_t x = 0; x < columns; ++x) {
+      const uint32_t index = static_cast<uint32_t>(y) * columns + x;
+      if (index >= screen.size()) return;
+      const auto& cell = screen[index];
       if (!cell.has_flag(sandpiper::terminal::CellFlags::WIDE_CHAR_SPACER) &&
           !cell.has_flag(sandpiper::terminal::CellFlags::NONE)) {
+        this->draw_char(cell, x, y);
+      } else {
         this->draw_char(cell, x, y);
       }
     }
   }
 }
 
+void sandpiper::ui::Render::render(
+    const sandpiper::terminal::Screen& screen) {
+  const auto& grid = screen.active_grid();
+  const uint16_t columns = screen.width();
+  const uint16_t rows = screen.height();
+  for (uint16_t y = 0; y < rows; ++y) {
+    for (uint16_t x = 0; x < columns; ++x) {
+      const uint32_t index = static_cast<uint32_t>(y) * columns + x;
+      if (index >= grid.size()) return;
+      this->draw_char(grid[index], x, y);
+    }
+  }
+}
+
 void sandpiper::ui::Render::draw_char(const sandpiper::terminal::Cell& cell,
                                       uint16_t col, uint16_t row) {
-  if (cell.c == U' ' || cell.c == 0 ||
-      cell.has_flag(sandpiper::terminal::CellFlags::WIDE_CHAR_SPACER)) {
-    return;
-  }
-
-  const Glyph& g = get_glyph(cell.c);
-  if (g.texture_id == 0) return;
-
-  float xpos = static_cast<float>(col * cell_width_ + g.bearing_x);
-  float ypos = static_cast<float>(row * cell_height_ + ascender_ - g.bearing_y);
-  float w = static_cast<float>(g.width);
-  float h = static_cast<float>(g.height);
-
-  float vertices[6][4] = {
-      {xpos, ypos + h, 0.0f, 1.0f}, {xpos, ypos, 0.0f, 0.0f},
-      {xpos + w, ypos, 1.0f, 0.0f}, {xpos, ypos + h, 0.0f, 1.0f},
-      {xpos + w, ypos, 1.0f, 0.0f}, {xpos + w, ypos + h, 1.0f, 1.0f},
-  };
-
   glUseProgram(this->shader_);
 
   float L = 0.0f, R = static_cast<float>(this->win_width_);
@@ -154,15 +267,55 @@ void sandpiper::ui::Render::draw_char(const sandpiper::terminal::Cell& cell,
   glUniformMatrix4fv(glGetUniformLocation(shader_, "uProjection"), 1, GL_FALSE,
                      ortho);
 
+  float br = ((cell.bg >> 16) & 0xFF) / 255.0f;
+  float bgr = ((cell.bg >> 8) & 0xFF) / 255.0f;
+  float bb = (cell.bg & 0xFF) / 255.0f;
+  if (cell.bg != 0) {
+    glUniform3f(glGetUniformLocation(shader_, "uBgColor"), br, bgr, bb);
+    glUniform1i(glGetUniformLocation(shader_, "uIsBackground"), 1);
+
+    float left = static_cast<float>(col * cell_width_);
+    float top = static_cast<float>(row * cell_height_);
+    float right = left + cell_width_;
+    float bottom = top + cell_height_;
+    float background_vertices[6][4] = {
+        {left, bottom, 0.0f, 1.0f}, {left, top, 0.0f, 0.0f},
+        {right, top, 1.0f, 0.0f},   {left, bottom, 0.0f, 1.0f},
+        {right, top, 1.0f, 0.0f},   {right, bottom, 1.0f, 1.0f},
+    };
+
+    glBindVertexArray(vao_);
+    glBindBuffer(GL_ARRAY_BUFFER, vbo_);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(background_vertices),
+                    background_vertices);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+  }
+
+  if (cell.c == U' ' || cell.c == 0 ||
+      cell.has_flag(sandpiper::terminal::CellFlags::WIDE_CHAR_SPACER)) {
+    return;
+  }
+
+  const Glyph& g = get_glyph(cell.c);
+  if (g.texture_id == 0) return;
+
+  float xpos = static_cast<float>(col * cell_width_ + g.bearing_x);
+  float ypos =
+      static_cast<float>(row * cell_height_ + ascender_ - g.bearing_y);
+  float w = static_cast<float>(g.width);
+  float h = static_cast<float>(g.height);
+
+  float vertices[6][4] = {
+      {xpos, ypos + h, 0.0f, 1.0f}, {xpos, ypos, 0.0f, 0.0f},
+      {xpos + w, ypos, 1.0f, 0.0f}, {xpos, ypos + h, 0.0f, 1.0f},
+      {xpos + w, ypos, 1.0f, 0.0f}, {xpos + w, ypos + h, 1.0f, 1.0f},
+  };
+
   float fr = ((cell.fg >> 16) & 0xFF) / 255.0f;
   float fgr = ((cell.fg >> 8) & 0xFF) / 255.0f;
   float fb = (cell.fg & 0xFF) / 255.0f;
   glUniform3f(glGetUniformLocation(shader_, "uTextColor"), fr, fgr, fb);
-
-  float br = ((cell.bg >> 16) & 0xFF) / 255.0f;
-  float bgr = ((cell.bg >> 8) & 0xFF) / 255.0f;
-  float bb = (cell.bg & 0xFF) / 255.0f;
-  glUniform3f(glGetUniformLocation(shader_, "uBgColor"), br, bgr, bb);
+  glUniform1i(glGetUniformLocation(shader_, "uIsBackground"), 0);
 
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, g.texture_id);

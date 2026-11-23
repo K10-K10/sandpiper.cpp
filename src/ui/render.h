@@ -29,29 +29,39 @@ class Render {
  public:
   Render() = default;
   ~Render() {
-    for (auto& [cp, g] : glyphs_) {
-      if (g.texture_id) glDeleteTextures(1, &g.texture_id);
+    if (glfwGetCurrentContext() != nullptr) cleanup();
+    else {
+      for (auto& [cp, g] : glyphs_) g.texture_id = 0;
+      if (face_) {
+        FT_Done_Face(face_);
+        face_ = nullptr;
+      }
+      if (ft_) {
+        FT_Done_FreeType(ft_);
+        ft_ = nullptr;
+      }
+      vbo_ = vao_ = shader_ = 0;
     }
-    if (face_) FT_Done_Face(face_);
-    if (ft_) FT_Done_FreeType(ft_);
-    if (vbo_) glDeleteBuffers(1, &vbo_);
-    if (vao_) glDeleteVertexArrays(1, &vao_);
-    if (shader_) glDeleteProgram(shader_);
   };
 
   Render(const Render&) = delete;
   Render& operator=(const Render&) = delete;
   bool setup(const std::string& font_path, uint8_t font_size,
              uint16_t win_width, uint16_t win_height);
+  void update_projection(uint16_t win_width, uint16_t win_height);
 
   bool resize(uint16_t win_width, uint16_t win_height,
               const sandpiper::terminal::Screen& screen);
 
   void render(const std::vector<sandpiper::terminal::Cell>& screen);
+  void render(const sandpiper::terminal::Screen& screen);
 
   void change_font(const std::string& font_path);
+  uint8_t cell_height() { return this->cell_height_; }
+  uint8_t cell_width() { return this->cell_width_; }
 
  private:
+  void cleanup();
   void draw_char(const sandpiper::terminal::Cell& cell, uint16_t col,
                  uint16_t row);
   const Glyph& get_glyph(char32_t c);
