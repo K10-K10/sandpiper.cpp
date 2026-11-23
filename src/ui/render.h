@@ -55,6 +55,8 @@ class Render {
 
   void render(const std::vector<sandpiper::terminal::Cell>& screen);
   void render(const sandpiper::terminal::Screen& screen);
+  void draw_line(float x1, float y1, float x2, float y2,
+                 uint32_t color, float line_width = 1.0f);
 
   void change_font(const std::string& font_path);
   uint8_t cell_height() { return this->cell_height_; }

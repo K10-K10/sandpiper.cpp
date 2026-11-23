@@ -240,6 +240,53 @@ void sandpiper::ui::Render::render(
   }
 }
 
+void sandpiper::ui::Render::draw_line(float x1, float y1, float x2,
+                                      float y2, uint32_t color,
+                                      float line_width) {
+  glUseProgram(this->shader_);
+
+  float L = 0.0f, R = static_cast<float>(this->win_width_);
+  float T = 0.0f, B = static_cast<float>(this->win_height_);
+  float ortho[16] = {
+      2.0f / (R - L),
+      0.0f,
+      0.0f,
+      0.0f,
+      0.0f,
+      2.0f / (T - B),
+      0.0f,
+      0.0f,
+      0.0f,
+      0.0f,
+      -1.0f,
+      0.0f,
+      -(R + L) / (R - L),
+      -(T + B) / (T - B),
+      0.0f,
+      1.0f,
+  };
+  glUniformMatrix4fv(glGetUniformLocation(shader_, "uProjection"), 1, GL_FALSE,
+                     ortho);
+
+  float red = ((color >> 16) & 0xFF) / 255.0f;
+  float green = ((color >> 8) & 0xFF) / 255.0f;
+  float blue = (color & 0xFF) / 255.0f;
+  glUniform3f(glGetUniformLocation(shader_, "uBgColor"), red, green, blue);
+  glUniform1i(glGetUniformLocation(shader_, "uIsBackground"), 1);
+
+  float vertices[2][4] = {
+      {x1, y1, 0.0f, 0.0f},
+      {x2, y2, 0.0f, 0.0f},
+  };
+
+  glBindVertexArray(vao_);
+  glBindBuffer(GL_ARRAY_BUFFER, vbo_);
+  glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
+  glLineWidth(std::max(1.0f, line_width));
+  glDrawArrays(GL_LINES, 0, 2);
+  glLineWidth(1.0f);
+}
+
 void sandpiper::ui::Render::draw_char(const sandpiper::terminal::Cell& cell,
                                       uint16_t col, uint16_t row) {
   glUseProgram(this->shader_);
