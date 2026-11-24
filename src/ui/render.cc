@@ -205,12 +205,10 @@ void sandpiper::ui::Render::cleanup() {
 void sandpiper::ui::Render::render(
     const std::vector<sandpiper::terminal::Cell>& screen) {
   if (cell_width_ == 0 || cell_height_ == 0) return;
-  const uint16_t columns =
-      static_cast<uint16_t>(std::min<uint32_t>(win_width_ / cell_width_,
-                                                UINT16_MAX));
-  const uint16_t rows =
-      static_cast<uint16_t>(std::min<uint32_t>(win_height_ / cell_height_,
-                                                UINT16_MAX));
+  const uint16_t columns = static_cast<uint16_t>(
+      std::min<uint32_t>(win_width_ / cell_width_, UINT16_MAX));
+  const uint16_t rows = static_cast<uint16_t>(
+      std::min<uint32_t>(win_height_ / cell_height_, UINT16_MAX));
   for (uint16_t y = 0; y < rows; ++y) {
     for (uint16_t x = 0; x < columns; ++x) {
       const uint32_t index = static_cast<uint32_t>(y) * columns + x;
@@ -226,8 +224,7 @@ void sandpiper::ui::Render::render(
   }
 }
 
-void sandpiper::ui::Render::render(
-    const sandpiper::terminal::Screen& screen) {
+void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen) {
   const auto& grid = screen.active_grid();
   const uint16_t columns = screen.width();
   const uint16_t rows = screen.height();
@@ -240,9 +237,8 @@ void sandpiper::ui::Render::render(
   }
 }
 
-void sandpiper::ui::Render::draw_line(float x1, float y1, float x2,
-                                      float y2, uint32_t color,
-                                      float line_width) {
+void sandpiper::ui::Render::draw_line(float x1, float y1, float x2, float y2,
+                                      uint32_t color, float line_width) {
   glUseProgram(this->shader_);
 
   float L = 0.0f, R = static_cast<float>(this->win_width_);
@@ -347,8 +343,7 @@ void sandpiper::ui::Render::draw_char(const sandpiper::terminal::Cell& cell,
   if (g.texture_id == 0) return;
 
   float xpos = static_cast<float>(col * cell_width_ + g.bearing_x);
-  float ypos =
-      static_cast<float>(row * cell_height_ + ascender_ - g.bearing_y);
+  float ypos = static_cast<float>(row * cell_height_ + ascender_ - g.bearing_y);
   float w = static_cast<float>(g.width);
   float h = static_cast<float>(g.height);
 
