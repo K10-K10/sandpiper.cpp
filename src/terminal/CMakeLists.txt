@@ -2,7 +2,6 @@ cmake_minimum_required(VERSION 3.13)
 project(terminal CXX)
 
 add_library(terminal STATIC
-    read_rc.cc
     screen.cc
 )
 
