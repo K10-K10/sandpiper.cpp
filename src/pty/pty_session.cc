@@ -89,7 +89,6 @@ int pty::close() {
 }
 
 void sandpiper::pty::pty::write_input(const char* data, size_t len) {
-  std::cout << "[INPUT] len=" << len << " master_fd=" << master_fd << std::endl;
   if (master_fd >= 0 && len > 0) {
     ssize_t res = write(master_fd, data, len);
     (void)res;
