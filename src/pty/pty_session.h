@@ -14,7 +14,7 @@ class pty {
   pid_t close();
   int get_master_fd() const { return master_fd; }
 
-  int run_loop();
+  bool poll_once();
   int write_input();
 
  private:
