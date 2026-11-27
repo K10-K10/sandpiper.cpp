@@ -19,6 +19,7 @@ class Window {
 
   void begin_frame();
   void end_frame();
+  GLFWwindow* window() { return this->window_; }
 
  private:
   int width_, height_;

@@ -19,7 +19,7 @@ int Window::open_window() {
   glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
   this->window_ =
-      glfwCreateWindow(this->width_, this->height_, title_, nullptr,nullptr);
+      glfwCreateWindow(this->width_, this->height_, title_, nullptr, nullptr);
   if (!this->window_) {
     std::cerr << "Failed to create GLFW window" << std::endl;
     glfwTerminate();

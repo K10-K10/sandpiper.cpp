@@ -5,6 +5,7 @@
 #include <sys/wait.h>
 
 #include <cstdint>
+#include <string_view>
 #include <vector>
 
 #include "terminal/screen.h"
@@ -18,8 +19,11 @@ class pty {
   pid_t close();
   int get_master_fd() const { return master_fd; }
 
+  sandpiper::terminal::Screen& screen() { return this->screen_; }
+
   bool poll_once();
-  int write_input();
+  void write_input(const char* data, size_t len);
+  void write_input(std::string_view sv);
 
  private:
   std::vector<pollfd> fds;

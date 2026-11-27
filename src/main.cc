@@ -5,12 +5,99 @@
 #include <vector>
 
 #include "pty/pty_session.h"
-#include "terminal/screen.h"
 #include "ui/render.h"
 #include "ui/window.h"
 
 constexpr const char* FONT_PATH =
     "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf";
+
+namespace {
+
+std::string codepoint_to_utf8(unsigned int cp) {
+  std::string out;
+  if (cp <= 0x7F) {
+    out.push_back(static_cast<char>(cp));
+  } else if (cp <= 0x7FF) {
+    out.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+    out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+  } else if (cp <= 0xFFFF) {
+    out.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+    out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+    out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+  } else if (cp <= 0x10FFFF) {
+    out.push_back(static_cast<char>(0xF0 | (cp >> 18)));
+    out.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
+    out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+    out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+  }
+  return out;
+}
+
+void setup_input_callbacks(GLFWwindow* win, sandpiper::pty::pty* pty_ptr) {
+  glfwSetWindowUserPointer(win, pty_ptr);
+
+  glfwSetCharCallback(win, [](GLFWwindow* w, unsigned int codepoint) {
+    auto* p = static_cast<sandpiper::pty::pty*>(glfwGetWindowUserPointer(w));
+    if (!p) return;
+    p->write_input(codepoint_to_utf8(codepoint));
+  });
+
+  glfwSetKeyCallback(win, [](GLFWwindow* w, int key, int scancode, int action,
+                             int mods) {
+    (void)scancode;
+    if (action != GLFW_PRESS && action != GLFW_REPEAT) return;
+
+    auto* p = static_cast<sandpiper::pty::pty*>(glfwGetWindowUserPointer(w));
+    if (!p) return;
+
+    if ((mods & GLFW_MOD_CONTROL) && key >= GLFW_KEY_A && key <= GLFW_KEY_Z) {
+      char ctrl_char = static_cast<char>(key - GLFW_KEY_A + 1);
+      p->write_input(&ctrl_char, 1);
+      return;
+    }
+
+    switch (key) {
+      case GLFW_KEY_ENTER:
+      case GLFW_KEY_KP_ENTER:
+        p->write_input("\r", 1);
+        break;
+      case GLFW_KEY_BACKSPACE:
+        p->write_input("\x7f", 1);
+        break;
+      case GLFW_KEY_TAB:
+        p->write_input("\t", 1);
+        break;
+      case GLFW_KEY_ESCAPE:
+        p->write_input("\x1b", 1);
+        break;
+      case GLFW_KEY_UP:
+        p->write_input("\x1b[A", 3);
+        break;
+      case GLFW_KEY_DOWN:
+        p->write_input("\x1b[B", 3);
+        break;
+      case GLFW_KEY_RIGHT:
+        p->write_input("\x1b[C", 3);
+        break;
+      case GLFW_KEY_LEFT:
+        p->write_input("\x1b[D", 3);
+        break;
+      case GLFW_KEY_HOME:
+        p->write_input("\x1b[H", 3);
+        break;
+      case GLFW_KEY_END:
+        p->write_input("\x1b[F", 3);
+        break;
+      case GLFW_KEY_DELETE:
+        p->write_input("\x1b[3~", 4);
+        break;
+      default:
+        break;
+    }
+  });
+}
+
+}  // namespace
 
 std::vector<sandpiper::terminal::Cell> return_cell(std::string str, uint32_t fg,
                                                    uint32_t bg) {
@@ -26,24 +113,20 @@ std::vector<sandpiper::terminal::Cell> return_cell(std::string str, uint32_t fg,
 }
 
 int main() {
-  std::cout << "Init" << std::endl;
-  sandpiper::pty::pty pty(800, 500);
-  pty.open();
   sandpiper::ui::Window window(800, 500, "Hello! Everyone");
-  sandpiper::terminal::Screen screen(800, 500);
   sandpiper::ui::Render render;
-  std::cout << "Instanced" << std::endl;
   window.open_window();
   render.setup(FONT_PATH, 16, 800, 500);
-  std::cout << "Init succeeded" << std::endl;
+
+  uint16_t cols = 800 / render.cell_width();
+  uint16_t rows = 500 / render.cell_height();
+
+  sandpiper::pty::pty pty(cols, rows);
+  pty.open();
+  setup_input_callbacks(window.window(), &pty);
   while (window.running()) {
     window.begin_frame();
-    screen.insert(1, 1,
-                  return_cell("Hello, Sandpiper Terminal", 0x50FA7B, 0x111111));
-    screen.insert(2, 2, return_cell("First line", 0xF8F8F2, 0xBBBBBB));
-    screen.insert(3, 3, return_cell("Second line", 0xEAEA00, 0x444444));
-    render.draw_line(400, 0, 400, 500, 0x00FF00);
-    render.render(screen);
+    render.render(pty.screen().active_grid());
     window.end_frame();
     if (!pty.poll_once()) break;
   }

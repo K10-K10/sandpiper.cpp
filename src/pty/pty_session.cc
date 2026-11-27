@@ -6,6 +6,7 @@
 
 #include <cstdlib>
 #include <iostream>
+#include <string_view>
 
 #include "terminal/parser.h"
 #include "terminal/screen.h"
@@ -59,7 +60,9 @@ bool pty::poll_once() {
     char buffer[4096];
     ssize_t read_size = read(master_fd, buffer, sizeof(buffer));
     if (read_size > 0) {
-      sandpiper::terminal::parser::feed(std::string_view(), this->screen_);
+      sandpiper::terminal::Parser::feed(
+          std::string_view(buffer, static_cast<size_t>(read_size)),
+          this->screen_);
     } else if (read_size == 0) {
       return false;
     } else if (errno != EAGAIN && errno != EWOULDBLOCK) {
@@ -83,6 +86,17 @@ int pty::close() {
   int status;
   waitpid(slave_pid, &status, 0);
   return status;
+}
+
+void sandpiper::pty::pty::write_input(const char* data, size_t len) {
+  std::cout << "[INPUT] len=" << len << " master_fd=" << master_fd << std::endl;
+  if (master_fd >= 0 && len > 0) {
+    ssize_t res = write(master_fd, data, len);
+    (void)res;
+  }
+}
+void sandpiper::pty::pty::write_input(std::string_view sv) {
+  write_input(sv.data(), sv.size());
 }
 
 }  // namespace sandpiper::pty

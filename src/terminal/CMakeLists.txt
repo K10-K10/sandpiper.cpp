@@ -1,8 +1,9 @@
 cmake_minimum_required(VERSION 3.13)
 project(terminal CXX)
 
-add_library(terminal STATIC
-    screen.cc
+add_library(terminal
+  screen.cc
+  parser.cc
 )
 
 target_include_directories(terminal PUBLIC
