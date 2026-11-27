@@ -1,139 +1,158 @@
-#include "terminal/screen.h"
+#include "screen.h"
 
-#include <cstdint>
-#include <vector>
+#include <algorithm>
 
 namespace sandpiper::terminal {
-void Screen::resize(uint16_t width, uint16_t height) {
-  if (width == 0 || height == 0) {
-    return;
-  }
 
-  std::vector<Cell> new_grid(width * height, Cell());
-
-  uint16_t copy_width = std::min(this->width_, width);
-  uint16_t copy_height = std::min(this->height_, height);
-
-  for (uint16_t y = 0; y < copy_height; ++y) {
-    for (uint16_t x = 0; x < copy_width; ++x) {
-      new_grid[y * width + x] = this->active_grid_[y * this->width_ + x];
-    }
-    if (copy_width > 0) {
-      uint32_t right_edge = y * width + (copy_width - 1);
-      if (new_grid[right_edge].has_flag(CellFlags::WIDE_CHAR)) {
-        new_grid[right_edge] = Cell();
-      }
-    }
-  }
-
-  this->active_grid_ = std::move(new_grid);
-  this->width_ = width;
-  this->height_ = height;
-
-  if (this->cursor_x_ >= width) this->cursor_x_ = width - 1;
-  if (this->cursor_y_ >= height) this->cursor_y_ = height - 1;
+bool Screen::is_range(uint16_t w, uint16_t h) const {
+  return w < width_ && h < height_;
 }
 
+uint32_t Screen::calc_index(uint16_t x, uint16_t y) const {
+  return static_cast<uint32_t>(y) * width_ + x;
+}
+
+bool Screen::end_of_line(uint16_t x) const { return x >= width_; }
+
 uint8_t Screen::move_cursor(uint16_t x, uint16_t y) {
-  if (this->is_range(x, y)) {
-    this->cursor_x_ = x;
-    this->cursor_y_ = y;
-    return 0;
+  cursor_x_ = std::min<uint16_t>(x, width_ > 0 ? width_ - 1 : 0);
+  cursor_y_ = std::min<uint16_t>(y, height_ > 0 ? height_ - 1 : 0);
+  return 0;
+}
+
+void Screen::move_cursor_rel(int16_t dx, int16_t dy) {
+  int32_t nx = static_cast<int32_t>(cursor_x_) + dx;
+  int32_t ny = static_cast<int32_t>(cursor_y_) + dy;
+  cursor_x_ = static_cast<uint16_t>(
+      std::clamp<int32_t>(nx, 0, static_cast<int32_t>(width_) - 1));
+  cursor_y_ = static_cast<uint16_t>(
+      std::clamp<int32_t>(ny, 0, static_cast<int32_t>(height_) - 1));
+}
+
+void Screen::backspace() {
+  if (cursor_x_ > 0) {
+    --cursor_x_;
   }
-  return 1;
+}
+
+void Screen::scroll_up(uint16_t lines) {
+  if (lines == 0 || height_ == 0) return;
+
+  for (uint16_t l = 0; l < lines; ++l) {
+    Row top_row;
+    top_row.row.assign(active_grid_.begin(), active_grid_.begin() + width_);
+    deactivate_rows_.push_back(std::move(top_row));
+    if (deactivate_rows_.size() > max_scrollback_) {
+      deactivate_rows_.pop_front();
+    }
+
+    std::move(active_grid_.begin() + width_, active_grid_.end(),
+              active_grid_.begin());
+
+    std::fill(active_grid_.end() - width_, active_grid_.end(), Cell());
+  }
 }
 
 void Screen::new_line(bool is_wrap) {
-  if (is_wrap) {
-    this->cursor_x_ = 0;
+  (void)is_wrap;
+  if (cursor_y_ + 1 < height_) {
+    ++cursor_y_;
+  } else {
+    scroll_up(1);
+  }
+}
+
+int Screen::insert_cell(std::vector<Cell>& grid, uint16_t x, uint16_t y,
+                        Cell c) {
+  if (!is_range(x, y)) return 0;
+  grid[calc_index(x, y)] = c;
+  return 1;
+}
+
+void Screen::put_char(const Cell& cell) {
+  bool is_wide = cell.has_flag(CellFlags::WIDE_CHAR);
+  uint16_t char_width = is_wide ? 2 : 1;
+
+  if (cursor_x_ + char_width > width_) {
+    cursor_x_ = 0;
+    new_line(true);
   }
 
-  if (this->cursor_y_ + 1 < this->height_) {
-    this->cursor_y_++;
-    return;
-  }
+  insert_cell(active_grid_, cursor_x_, cursor_y_, cell);
+  ++cursor_x_;
 
-  Row top_row;
-  top_row.row.reserve(this->width_);
-  for (uint16_t x = 0; x < this->width_; ++x) {
-    top_row.row.push_back(this->active_grid_[x]);
-  }
-  if (this->width_ > 0 &&
-      this->active_grid_[this->width_ - 1].has_flag(CellFlags::WRAPP)) {
-    top_row.is_continue = true;
-  }
-
-  if (this->deactivate_rows_.size() >= this->max_scrollback_ &&
-      !this->deactivate_rows_.empty()) {
-    this->deactivate_rows_.pop_front();
-  }
-  this->deactivate_rows_.push_back(std::move(top_row));
-
-  for (uint16_t y = 1; y < this->height_; ++y) {
-    for (uint16_t x = 0; x < this->width_; ++x) {
-      this->active_grid_[(y - 1) * this->width_ + x] =
-          this->active_grid_[y * this->width_ + x];
-    }
-  }
-
-  uint32_t last_row_start = (this->height_ - 1) * this->width_;
-  for (uint16_t x = 0; x < this->width_; ++x) {
-    this->active_grid_[last_row_start + x] = Cell();
+  if (is_wide && cursor_x_ < width_) {
+    Cell spacer = cell;
+    spacer.c = U' ';
+    spacer.remove_flag(CellFlags::WIDE_CHAR);
+    spacer.add_flag(CellFlags::WIDE_CHAR_SPACER);
+    insert_cell(active_grid_, cursor_x_, cursor_y_, spacer);
+    ++cursor_x_;
   }
 }
 
 std::pair<uint16_t, uint16_t> Screen::insert(uint16_t x, uint16_t y,
                                              const std::vector<Cell>& cells) {
-  if (!is_range(x, y)) {
-    return {0, 0};
+  move_cursor(x, y);
+  for (const auto& c : cells) {
+    put_char(c);
   }
-
-  uint16_t cx = x;
-  uint16_t cy = y;
-  for (size_t i = 0; i < cells.size(); ++i) {
-    if (cx == this->width_ && cells[i].has_flag(CellFlags::WIDE_CHAR)) {
-      this->active_grid_[calc_index(cx, cy)] = Cell();
-      this->active_grid_[calc_index(cx, cy)].add_flag(CellFlags::WRAPP);
-      cx = 1;
-      if (cy + 1 >= this->height_) {
-        this->new_line(true);
-      } else {
-        cy++;
-      }
-    }
-    this->active_grid_[calc_index(cx, cy)] = cells[i];
-    if (cx == this->width_) {
-      this->active_grid_[calc_index(cx, cy)].add_flag(CellFlags::WRAPP);
-      cx = 1;
-      if (cy + 1 >= this->height_) {
-        this->new_line(true);
-      } else {
-        cy++;
-      }
-    } else {
-      cx++;
-    }
-  }
-  return {cx, cy};
+  return {cursor_x_, cursor_y_};
 }
-
-bool Screen::end_of_line(uint16_t x) { return (x == this->width_); }
-
-uint32_t Screen::calc_index(uint16_t x, uint16_t y) {
-  return (y - 1) * this->width_ + (x - 1);
-};
 
 void Screen::clear() {
-  this->active_grid_.assign(this->width_ * this->height_, Cell());
-  this->cursor_x_ = 0;
-  this->cursor_y_ = 0;
-  this->deactivate_rows_.clear();
+  std::fill(active_grid_.begin(), active_grid_.end(), Cell());
+  cursor_x_ = 0;
+  cursor_y_ = 0;
 }
 
-bool Screen::is_range(uint16_t w, uint16_t h) {
-  bool good_w = 0 < w && w <= this->width_;
-  bool good_h = 0 < h && h <= this->height_;
-  return good_w & good_h;
+void Screen::clear_screen(uint8_t mode) {
+  uint32_t cur = calc_index(cursor_x_, cursor_y_);
+  if (mode == 0) {
+    std::fill(active_grid_.begin() + cur, active_grid_.end(), Cell());
+  } else if (mode == 1) {
+    std::fill(active_grid_.begin(), active_grid_.begin() + cur + 1, Cell());
+  } else if (mode == 2 || mode == 3) {
+    std::fill(active_grid_.begin(), active_grid_.end(), Cell());
+  }
+}
+
+void Screen::clear_line(uint8_t mode) {
+  uint32_t row_start = calc_index(0, cursor_y_);
+  uint32_t row_end = row_start + width_;
+  uint32_t cur = calc_index(cursor_x_, cursor_y_);
+
+  if (mode == 0) {
+    std::fill(active_grid_.begin() + cur, active_grid_.begin() + row_end,
+              Cell());
+  } else if (mode == 1) {
+    std::fill(active_grid_.begin() + row_start, active_grid_.begin() + cur + 1,
+              Cell());
+  } else if (mode == 2) {
+    std::fill(active_grid_.begin() + row_start, active_grid_.begin() + row_end,
+              Cell());
+  }
+}
+
+void Screen::resize(uint16_t width, uint16_t height) {
+  uint16_t new_w = std::max<uint16_t>(1, width);
+  uint16_t new_h = std::max<uint16_t>(1, height);
+
+  std::vector<Cell> new_grid(static_cast<size_t>(new_w) * new_h, Cell());
+  uint16_t copy_w = std::min(width_, new_w);
+  uint16_t copy_h = std::min(height_, new_h);
+
+  for (uint16_t y = 0; y < copy_h; ++y) {
+    for (uint16_t x = 0; x < copy_w; ++x) {
+      new_grid[static_cast<size_t>(y) * new_w + x] =
+          active_grid_[calc_index(x, y)];
+    }
+  }
+
+  width_ = new_w;
+  height_ = new_h;
+  active_grid_ = std::move(new_grid);
+  move_cursor(cursor_x_, cursor_y_);
 }
 
 }  // namespace sandpiper::terminal

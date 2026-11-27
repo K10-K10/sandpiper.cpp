@@ -1,6 +1,7 @@
 #ifndef SANDPIPER_TERMINAL_SCREEN_H_
 #define SANDPIPER_TERMINAL_SCREEN_H_
 
+#include <algorithm>
 #include <cstdint>
 #include <deque>
 #include <utility>
@@ -16,23 +17,23 @@ enum class CellFlags : uint16_t {
   FAINT = 1 << 3,
   ITALIC = 1 << 4,
   UNDERLINE = 1 << 5,
-  SLOE_BLINK = 1 << 6,
+  SLOW_BLINK = 1 << 6,
   REVERSE = 1 << 7,
   STRIKETHROUGH = 1 << 8,
-  WRAPP = 1 << 9,
+  WRAP = 1 << 9,
 };
 
 struct Cell {
   char32_t c = U' ';
-  uint32_t bg = 0;  // continue previous #RRGGBB
-  uint32_t fg = 0;  // continue previous #RRGGBB
+  uint32_t bg = 0x111111;
+  uint32_t fg = 0xF8F8F2;
   uint16_t flags = 0;
 
   bool has_flag(CellFlags flag) const {
-    return (flags & static_cast<uint8_t>(flag)) != 0;
+    return (flags & static_cast<uint16_t>(flag)) != 0;
   }
-  void add_flag(CellFlags flag) { flags |= static_cast<uint8_t>(flag); }
-  void remove_flag(CellFlags flag) { flags &= ~static_cast<uint8_t>(flag); }
+  void add_flag(CellFlags flag) { flags |= static_cast<uint16_t>(flag); }
+  void remove_flag(CellFlags flag) { flags &= ~static_cast<uint16_t>(flag); }
 };
 
 struct Row {
@@ -42,42 +43,60 @@ struct Row {
 
 class Screen {
  public:
-  Screen(uint16_t width, uint16_t height) : width_(width), height_(height) {
-    active_grid_.resize(width * height, Cell());
-  };
+  Screen(uint16_t width, uint16_t height)
+      : width_(std::max<uint16_t>(1, width)),
+        height_(std::max<uint16_t>(1, height)) {
+    active_grid_.resize(static_cast<size_t>(width_) * height_, Cell());
+  }
   ~Screen() = default;
 
-  std::vector<Cell>& active_grid() { return this->active_grid_; }
-  const std::vector<Cell>& active_grid() const { return this->active_grid_; }
-  uint16_t width() const { return this->width_; }
-  uint16_t height() const { return this->height_; }
+  std::vector<Cell>& active_grid() { return active_grid_; }
+  const std::vector<Cell>& active_grid() const { return active_grid_; }
+  const Cell& at(uint16_t x, uint16_t y) const {
+    return active_grid_[calc_index(x, y)];
+  }
+  uint16_t width() const { return width_; }
+  uint16_t height() const { return height_; }
   void resize(uint16_t width, uint16_t height);
 
-  void new_line(bool is_wrap = false);
-  std::pair<uint16_t, uint16_t> get_current_cursor_position();
+  std::pair<uint16_t, uint16_t> get_current_cursor_position() const {
+    return {cursor_x_, cursor_y_};
+  }
+  uint16_t cursor_x() const { return cursor_x_; }
+  uint16_t cursor_y() const { return cursor_y_; }
+  bool cursor_visible() const { return cursor_visible_; }
+  void set_cursor_visible(bool visible) { cursor_visible_ = visible; }
+
   uint8_t move_cursor(uint16_t x, uint16_t y);
-  std::pair<uint16_t, uint16_t> insert(
-      uint16_t x, uint16_t y,
-      const std::vector<Cell>& cells);  // automatic wrapping
+  void move_cursor_rel(int16_t dx, int16_t dy);
+  void carriage_return() { cursor_x_ = 0; }
+  void backspace();
+
+  void new_line(bool is_wrap = false);
+  void put_char(const Cell& cell);
+  std::pair<uint16_t, uint16_t> insert(uint16_t x, uint16_t y,
+                                       const std::vector<Cell>& cells);
+
+  void clear();
+  void clear_screen(uint8_t mode);
+  void clear_line(uint8_t mode);
 
  private:
-  bool is_range(uint16_t w, uint16_t h);
-  int insert_cell(
-      std::vector<Cell>&, uint16_t x, uint16_t y,
-      Cell c);  // insert cell EOL. Retrun size(e.g. 1,2) when line break.
-  uint32_t calc_index(uint16_t x, uint16_t y);
-  bool end_of_line(uint16_t x);
-
- public:
-  void clear();
+  bool is_range(uint16_t w, uint16_t h) const;
+  int insert_cell(std::vector<Cell>& grid, uint16_t x, uint16_t y, Cell c);
+  uint32_t calc_index(uint16_t x, uint16_t y) const;
+  bool end_of_line(uint16_t x) const;
+  void scroll_up(uint16_t lines = 1);
 
  private:
   uint16_t width_, height_;
   uint16_t cursor_x_ = 0, cursor_y_ = 0;
+  bool cursor_visible_ = true;
   std::vector<Cell> active_grid_;
   std::deque<Row> deactivate_rows_;
   uint16_t max_scrollback_ = 10000;
 };
+
 }  // namespace sandpiper::terminal
 
-#endif
+#endif  // SANDPIPER_TERMINAL_SCREEN_H_
