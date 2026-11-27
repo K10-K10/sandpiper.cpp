@@ -7,6 +7,9 @@
 #include <cstdlib>
 #include <iostream>
 
+#include "terminal/parser.h"
+#include "terminal/screen.h"
+
 namespace sandpiper::pty {
 int pty::open(const char* shell) {
   // fork PTY and run shell (user default shell)
@@ -56,7 +59,7 @@ bool pty::poll_once() {
     char buffer[4096];
     ssize_t read_size = read(master_fd, buffer, sizeof(buffer));
     if (read_size > 0) {
-      // on_output(buffer, static_cast<size_t>(read_size));
+      sandpiper::terminal::parser::feed(std::string_view(), this->screen_);
     } else if (read_size == 0) {
       return false;
     } else if (errno != EAGAIN && errno != EWOULDBLOCK) {

@@ -4,11 +4,10 @@
 #include <string>
 #include <vector>
 
+#include "pty/pty_session.h"
 #include "terminal/screen.h"
 #include "ui/render.h"
 #include "ui/window.h"
-#include "pty/pty_session.h"
-
 
 constexpr const char* FONT_PATH =
     "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf";
@@ -28,7 +27,7 @@ std::vector<sandpiper::terminal::Cell> return_cell(std::string str, uint32_t fg,
 
 int main() {
   std::cout << "Init" << std::endl;
-  sandpiper::pty::pty pty;
+  sandpiper::pty::pty pty(800, 500);
   pty.open();
   sandpiper::ui::Window window(800, 500, "Hello! Everyone");
   sandpiper::terminal::Screen screen(800, 500);
@@ -46,7 +45,7 @@ int main() {
     render.draw_line(400, 0, 400, 500, 0x00FF00);
     render.render(screen);
     window.end_frame();
-    if(!pty.poll_once()) break;
+    if (!pty.poll_once()) break;
   }
   pty.close();
   window.close_window();

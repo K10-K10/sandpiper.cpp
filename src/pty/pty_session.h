@@ -4,11 +4,15 @@
 #include <poll.h>
 #include <sys/wait.h>
 
+#include <cstdint>
 #include <vector>
+
+#include "terminal/screen.h"
 
 namespace sandpiper::pty {
 class pty {
  public:
+  pty(std::uint16_t cols, std::uint16_t rows) : screen_(cols, rows) {}
   ~pty() { close(); }
   int open(const char* shell = nullptr);
   pid_t close();
@@ -23,6 +27,7 @@ class pty {
   pollfd pty_pollfd;
   int slave_pid;
   int master_fd;
+  sandpiper::terminal::Screen screen_;
 };
 }  // namespace sandpiper::pty
 

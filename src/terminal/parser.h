@@ -9,8 +9,9 @@
 namespace sandpiper::terminal {
 class parser {
  public:
-  void feed(const char* ptr, size_t size, sandpiper::terminal::Screen& screen);
-}
+  static void feed(const std::string_view& ptr,
+                   sandpiper::terminal::Screen& screen);
+};
 }  // namespace sandpiper::terminal
 
 #endif
