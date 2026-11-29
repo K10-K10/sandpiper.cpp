@@ -1,25 +1,114 @@
 #include "terminal/parser.h"
 
-#include <cstdint>
-#include <regex>
-#include <string>
 #include <string_view>
 
 #include "terminal/screen.h"
 
-void sandpiper::terminal::Parser::feed(const std::string_view& ptr,
-                                       sandpiper::terminal::Screen& screen) {
+namespace sandpiper::terminal::parser_regex {}
+
+std::vector<uint16_t> values;
+
+void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
   for (unsigned char ch : ptr) {
-    if (ch == '\r') {
-      screen.carriage_return();
-    } else if (ch == '\n') {
-      screen.new_line();
-    } else if (ch == '\b' || ch == 0x7F) {
-      screen.backspace();
-    } else if (ch >= 0x20) {
-      sandpiper::terminal::Cell c;
-      c.c = ch;
-      screen.put_char(c);
+    switch (this->current_state_) {
+      case this->State::NORMAL:
+        if (ch == '\r') {
+          screen_.carriage_return();
+        } else if (ch == '\n') {
+          screen_.new_line();
+        } else if (ch == '\b' || ch == 0x7F) {
+          screen_.backspace();
+        } else if (ch == '\x1B') {
+          current_state_ = this->State::ESC;
+        } else if (ch >= 0x20) {
+          sandpiper::terminal::Cell c;
+          c.c = ch;
+          screen_.put_char(c);
+        }
+        break;
+      case this->State::ESC:
+        if (ch == '[') {
+          current_state_ = this->State::CSI;
+          current_value_ = 0;
+          has_current_value_ = false;
+          values.clear();
+          values = {};
+        } else if (ch == ']') {
+          current_state_ = this->State::OSC;
+        } else {
+          current_state_ = this->State::NORMAL;
+        }
+        break;
+      case this->State::CSI:
+        if (ch >= '0' && ch <= '9') {
+          const std::uint16_t digit = ch - '0';
+          if (current_value_ <= (UINT16_MAX - digit) / 10) {
+            current_value_ = current_value_ * 10 + digit;
+          } else {
+            current_value_ = UINT16_MAX;
+          }
+        } else if (ch == ';') {
+          values.push_back(current_value_);
+          current_value_ = 0;
+        } else if (ch >= 0x40 && ch <= 0x7E) {
+          values.push_back(current_value_);
+          this->handle_CSI(ch, values);
+          current_state_ = this->State::NORMAL;
+          current_value_ = 0;
+          values.clear();
+        }
+        break;
+      case this->State::OSC:
+        break;
+      default:
+        break;
     }
+  }
+}
+
+void sandpiper::terminal::Parser::handle_CSI(
+    unsigned char command, const std::vector<std::uint16_t>& values) {
+  switch (command) {
+    // Cursor moving BEGIN
+    case 'A':
+      this->screen_.move_cursor_rel(0, -values[0]);
+      break;
+    case 'B':
+      this->screen_.move_cursor_rel(0, values[0]);
+      break;
+    case 'C':
+      this->screen_.move_cursor_rel(-values[0], 0);
+      break;
+    case 'D':
+      this->screen_.move_cursor_rel(values[0], 0);
+      break;
+    case 'E':
+      this->screen_.move_cursor_rel(0, values[0]);
+      this->screen_.move_hol();
+      break;
+    case 'F':
+      this->screen_.move_cursor_rel(0, -values[0]);
+      this->screen_.move_hol();
+      break;
+    case 'G':
+      this->screen_.move_cursor(values[0], this->screen_.cursor_y());
+      break;
+    case 'H' or 'f':
+      this->screen_.move_cursor(values[1], values[0]);
+      break;
+    // Cursor moving END
+
+    // Scrolling BEGIN
+    case 'S':
+      this->screen_.scroll_up(values.empty() || values[0] == 0 ? 1 : values[0]);
+      break;
+    case 'T':
+      this->screen_.scroll_down(values.empty() || values[0] == 0 ? 1
+                                                                 : values[0]);
+      break;
+      // Scrolling END
+
+    default:
+      break;
   }
 }

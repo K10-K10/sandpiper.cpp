@@ -9,14 +9,21 @@
 namespace sandpiper::terminal {
 class Parser {
  public:
-  void feed(const std::string_view& ptr, sandpiper::terminal::Screen& screen);
+  Parser(sandpiper::terminal::Screen& screen) : screen_(screen) {}
+  void feed(const std::string_view& ptr);
 
  private:
-  enum class State { NORMAL, ESC, CSI, OSC };
+  void handle_CSI(unsigned char command, const std::vector<uint16_t>& values);
+
+ private:
+  enum class State { NORMAL, ESC, CSI, OSC, APC };
   State current_state_ = State::NORMAL;
+  std::uint16_t current_value_ = 0;
+  bool has_current_value_ = false;
   uint32_t current_bg = 0;  // continue previous #RRGGBB
   uint32_t current_fg = 0;  // continue previous #RRGGBB
   uint16_t current_flag = 0;
+  sandpiper::terminal::Screen& screen_;
 };
 }  // namespace sandpiper::terminal
 

@@ -61,8 +61,7 @@ bool pty::poll_once() {
     ssize_t read_size = read(master_fd, buffer, sizeof(buffer));
     if (read_size > 0) {
       this->parser_.feed(
-          std::string_view(buffer, static_cast<size_t>(read_size)),
-          this->screen_);
+          std::string_view(buffer, static_cast<size_t>(read_size)));
     } else if (read_size == 0) {
       return false;
     } else if (errno != EAGAIN && errno != EWOULDBLOCK) {

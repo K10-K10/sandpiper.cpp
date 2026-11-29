@@ -14,7 +14,8 @@
 namespace sandpiper::pty {
 class pty {
  public:
-  pty(std::uint16_t cols, std::uint16_t rows) : screen_(cols, rows) {}
+  pty(std::uint16_t cols, std::uint16_t rows)
+      : screen_(cols, rows), parser_(this->screen_) {}
   ~pty() { close(); }
   int open(const char* shell = nullptr);
   pid_t close();
