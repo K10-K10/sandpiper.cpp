@@ -8,6 +8,7 @@
 #include <string_view>
 #include <vector>
 
+#include "terminal/parser.h"
 #include "terminal/screen.h"
 
 namespace sandpiper::pty {
@@ -32,6 +33,7 @@ class pty {
   int slave_pid;
   int master_fd;
   sandpiper::terminal::Screen screen_;
+  sandpiper::terminal::Parser parser_;
 };
 }  // namespace sandpiper::pty
 
