@@ -29,6 +29,8 @@ void Screen::move_cursor_rel(int16_t dx, int16_t dy) {
       std::clamp<int32_t>(ny, 0, static_cast<int32_t>(height_) - 1));
 }
 
+void Screen::move_hol() { cursor_x_ = 0; }
+
 void Screen::backspace() {
   if (cursor_x_ > 0) {
     --cursor_x_;
@@ -38,19 +40,33 @@ void Screen::backspace() {
 void Screen::scroll_up(uint16_t lines) {
   if (lines == 0 || height_ == 0) return;
 
-  for (uint16_t l = 0; l < lines; ++l) {
+  const uint16_t rows_to_scroll = std::min(lines, height_);
+  for (uint16_t l = 0; l < rows_to_scroll; ++l) {
     Row top_row;
-    top_row.row.assign(active_grid_.begin(), active_grid_.begin() + width_);
-    deactivate_rows_.push_back(std::move(top_row));
-    if (deactivate_rows_.size() > max_scrollback_) {
-      deactivate_rows_.pop_front();
+    const auto row_start = active_grid_.begin() + static_cast<size_t>(l) * width_;
+    top_row.row.assign(row_start, row_start + width_);
+    scrollback_rows_.push_back(std::move(top_row));
+    if (scrollback_rows_.size() > max_scrollback_) {
+      scrollback_rows_.pop_front();
     }
-
-    std::move(active_grid_.begin() + width_, active_grid_.end(),
-              active_grid_.begin());
-
-    std::fill(active_grid_.end() - width_, active_grid_.end(), Cell());
   }
+
+  const size_t cells_to_scroll = static_cast<size_t>(rows_to_scroll) * width_;
+  std::move(active_grid_.begin() + cells_to_scroll, active_grid_.end(),
+            active_grid_.begin());
+  std::fill(active_grid_.end() - cells_to_scroll, active_grid_.end(), Cell());
+}
+
+void Screen::scroll_down(uint16_t lines) {
+  if (lines == 0 || height_ == 0) return;
+
+  const uint16_t rows_to_scroll = std::min(lines, height_);
+  const size_t cells_to_scroll = static_cast<size_t>(rows_to_scroll) * width_;
+  std::move_backward(active_grid_.begin(),
+                     active_grid_.end() - cells_to_scroll,
+                     active_grid_.end());
+  std::fill(active_grid_.begin(), active_grid_.begin() + cells_to_scroll,
+            Cell());
 }
 
 void Screen::new_line(bool is_wrap) {

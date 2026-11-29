@@ -52,6 +52,7 @@ class Screen {
 
   std::vector<Cell>& active_grid() { return active_grid_; }
   const std::vector<Cell>& active_grid() const { return active_grid_; }
+  const std::deque<Row>& scrollback_rows() const { return scrollback_rows_; }
   const Cell& at(uint16_t x, uint16_t y) const {
     return active_grid_[calc_index(x, y)];
   }
@@ -69,6 +70,7 @@ class Screen {
 
   uint8_t move_cursor(uint16_t x, uint16_t y);
   void move_cursor_rel(int16_t dx, int16_t dy);
+  void move_hol();
   void carriage_return() { cursor_x_ = 0; }
   void backspace();
 
@@ -80,20 +82,21 @@ class Screen {
   void clear();
   void clear_screen(uint8_t mode);
   void clear_line(uint8_t mode);
+  void scroll_up(uint16_t lines = 1);
+  void scroll_down(uint16_t lines = 1);
 
  private:
   bool is_range(uint16_t w, uint16_t h) const;
   int insert_cell(std::vector<Cell>& grid, uint16_t x, uint16_t y, Cell c);
   uint32_t calc_index(uint16_t x, uint16_t y) const;
   bool end_of_line(uint16_t x) const;
-  void scroll_up(uint16_t lines = 1);
 
  private:
   uint16_t width_, height_;
   uint16_t cursor_x_ = 0, cursor_y_ = 0;
   bool cursor_visible_ = true;
   std::vector<Cell> active_grid_;
-  std::deque<Row> deactivate_rows_;
+  std::deque<Row> scrollback_rows_;
   uint16_t max_scrollback_ = 10000;
 };
 
