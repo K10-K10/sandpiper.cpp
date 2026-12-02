@@ -7,6 +7,10 @@
 #include "terminal/screen.h"
 
 namespace sandpiper::terminal {
+namespace parser {
+enum class State { NORMAL, ESC, CSI, OSC, APC };
+}
+
 class Parser {
  public:
   Parser(sandpiper::terminal::Screen& screen) : screen_(screen) {}
@@ -16,8 +20,7 @@ class Parser {
   void handle_CSI(unsigned char command, const std::vector<uint16_t>& values);
 
  private:
-  enum class State { NORMAL, ESC, CSI, OSC, APC };
-  State current_state_ = State::NORMAL;
+  parser::State current_state_ = parser::State::NORMAL;
   std::uint16_t current_value_ = 0;
   bool has_current_value_ = false;
   uint32_t current_bg = 0;  // continue previous #RRGGBB

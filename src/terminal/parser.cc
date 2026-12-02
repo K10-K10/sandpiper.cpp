@@ -11,7 +11,7 @@ std::vector<uint16_t> values;
 void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
   for (unsigned char ch : ptr) {
     switch (this->current_state_) {
-      case this->State::NORMAL:
+      case sandpiper::terminal::parser::State::NORMAL:
         if (ch == '\r') {
           screen_.carriage_return();
         } else if (ch == '\n') {
@@ -19,27 +19,27 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
         } else if (ch == '\b' || ch == 0x7F) {
           screen_.backspace();
         } else if (ch == '\x1B') {
-          current_state_ = this->State::ESC;
+          current_state_ = sandpiper::terminal::parser::State::ESC;
         } else if (ch >= 0x20) {
           sandpiper::terminal::Cell c;
           c.c = ch;
           screen_.put_char(c);
         }
         break;
-      case this->State::ESC:
+      case sandpiper::terminal::parser::State::ESC:
         if (ch == '[') {
-          current_state_ = this->State::CSI;
+          current_state_ = sandpiper::terminal::parser::State::CSI;
           current_value_ = 0;
           has_current_value_ = false;
           values.clear();
           values = {};
         } else if (ch == ']') {
-          current_state_ = this->State::OSC;
+          current_state_ = sandpiper::terminal::parser::State::OSC;
         } else {
-          current_state_ = this->State::NORMAL;
+          current_state_ = sandpiper::terminal::parser::State::NORMAL;
         }
         break;
-      case this->State::CSI:
+      case sandpiper::terminal::parser::State::CSI:
         if (ch >= '0' && ch <= '9') {
           const std::uint16_t digit = ch - '0';
           if (current_value_ <= (UINT16_MAX - digit) / 10) {
@@ -53,12 +53,12 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
         } else if (ch >= 0x40 && ch <= 0x7E) {
           values.push_back(current_value_);
           this->handle_CSI(ch, values);
-          current_state_ = this->State::NORMAL;
+          current_state_ = sandpiper::terminal::parser::State::NORMAL;
           current_value_ = 0;
           values.clear();
         }
         break;
-      case this->State::OSC:
+      case sandpiper::terminal::parser::State::OSC:
         break;
       default:
         break;
