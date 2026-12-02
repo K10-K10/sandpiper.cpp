@@ -17,10 +17,7 @@ int pty::open(const char* shell) {
   // Set slave_pid and master_fd
   // Return: master_fd (error -1)
   pid_t pid = ::forkpty(&master_fd, nullptr, nullptr, nullptr);
-  if (pid < 0) {
-    std::cerr << "forkpty failed." << std::endl;
-    std::exit(-1);
-  } else if (pid == 0) {
+  if (pid == 0) {
     const char* shell_ = shell;
     if (shell_ == nullptr) {
       shell_ = std::getenv("SHELL");

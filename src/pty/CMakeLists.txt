@@ -3,6 +3,7 @@ project(pty CXX)
 
 add_library(pty STATIC
     pty_session.cc
+    read_config.cc
 )
 
 target_include_directories(pty PUBLIC
