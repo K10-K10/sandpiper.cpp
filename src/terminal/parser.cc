@@ -93,7 +93,8 @@ void sandpiper::terminal::Parser::handle_CSI(
     case 'G':
       this->screen_.move_cursor(values[0], this->screen_.cursor_y());
       break;
-    case 'H' or 'f':
+    case 'H':
+    case 'f':
       this->screen_.move_cursor(values[1], values[0]);
       break;
     // Cursor moving END
