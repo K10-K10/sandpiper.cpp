@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 #include "terminal/screen.h"
 
@@ -42,7 +43,7 @@ class Render {
       }
       vbo_ = vao_ = shader_ = 0;
     }
-  };
+  }
 
   Render(const Render&) = delete;
   Render& operator=(const Render&) = delete;

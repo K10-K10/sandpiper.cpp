@@ -10,9 +10,9 @@ namespace sandpiper::ui {
 class Window {
  public:
   Window(int width, int height, const char* title)
-      : width_(width), height_(height), title_(title) {};
-  ~Window() { close_window(); };
-  bool running() { return !glfwWindowShouldClose(this->window_); };
+      : width_(width), height_(height), title_(title) {}
+  ~Window() { close_window(); }
+  bool running() { return !glfwWindowShouldClose(this->window_); }
 
   int open_window();
   int close_window();
