@@ -140,9 +140,25 @@ void sandpiper::terminal::Parser::handle_CSI(
         // TODO: logging
       }
       break;
-
     // Erase END
 
+    // Style BEGIN
+    case 'm':
+      if (values[0] == 0){
+      }else if (values[0] == 1){
+      }else if (values[0] == 2){
+      }else if (values[0] == 3){
+      }else if (values[0] == 4){
+      }else if (values[0] == 5){
+      }else if (values[0] == 6){
+      }else if (values[0] == 7){
+      }else if (values[0] == 8){
+      }else if (values[0] == 9){
+      }else {
+        // TODO: logging
+      }
+      break;
+    // Style END
     default:
       break;
   }
