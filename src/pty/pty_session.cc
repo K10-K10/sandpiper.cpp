@@ -57,6 +57,7 @@ bool pty::poll_once() {
     char buffer[4096];
     ssize_t read_size = read(master_fd, buffer, sizeof(buffer));
     if (read_size > 0) {
+      std::cout << "read" << std::endl;
       this->parser_.feed(
           std::string_view(buffer, static_cast<size_t>(read_size)));
     } else if (read_size == 0) {

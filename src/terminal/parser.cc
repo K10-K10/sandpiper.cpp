@@ -34,7 +34,7 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
           values.clear();
           values = {};
         } else if (ch == ']') {
-          current_state_ = sandpiper::terminal::parser::State::OSC;
+          // current_state_ = sandpiper::terminal::parser::State::OSC;
         } else {
           current_state_ = sandpiper::terminal::parser::State::NORMAL;
         }
@@ -107,7 +107,41 @@ void sandpiper::terminal::Parser::handle_CSI(
       this->screen_.scroll_down(values.empty() || values[0] == 0 ? 1
                                                                  : values[0]);
       break;
-      // Scrolling END
+    // Scrolling END
+
+    // Erase BEGIN
+    case 'J':
+      if (values.empty() || values[0] == 0){
+        this->screen_.clear_screen(0);
+      }
+      else if (values[0]== 1){
+        this->screen_.clear_screen(1);
+      }
+      else if (values[0] == 2){
+        this->screen_.clear_screen(2);
+      }
+      else {
+        // TODO: Logging
+        break;
+      }
+      break;
+
+    case 'K':
+      if (values.empty() || values[0] == 0){
+        this->screen_.clear_line(0);
+      }
+      else if (values[0]== 1){
+        this->screen_.clear_line(1);
+      }
+      else if (values[0] == 2){
+        this->screen_.clear_line(2);
+      }
+      else{
+        // TODO: logging
+      }
+      break;
+
+    // Erase END
 
     default:
       break;

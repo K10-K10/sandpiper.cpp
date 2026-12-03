@@ -99,27 +99,15 @@ void setup_input_callbacks(GLFWwindow* win, sandpiper::pty::pty* pty_ptr) {
 
 }  // namespace
 
-std::vector<sandpiper::terminal::Cell> return_cell(std::string str, uint32_t fg,
-                                                   uint32_t bg) {
-  std::vector<sandpiper::terminal::Cell> vec;
-  for (char c : str) {
-    sandpiper::terminal::Cell cell;
-    cell.c = c;
-    cell.fg = fg;
-    cell.bg = bg;
-    vec.push_back(cell);
-  }
-  return vec;
-}
 
 int main() {
-  sandpiper::ui::Window window(800, 500, "Hello! Everyone");
+  sandpiper::ui::Window window(1000, 1000, "Hello! Everyone");
   sandpiper::ui::Render render;
   window.open_window();
-  render.setup(FONT_PATH, 16, 800, 500);
+  render.setup(FONT_PATH, 16, 1000, 1000);
 
-  uint16_t cols = 800 / render.cell_width();
-  uint16_t rows = 500 / render.cell_height();
+  uint16_t cols = 1000 / render.cell_width();
+  uint16_t rows = 1000 / render.cell_height();
 
   sandpiper::pty::pty pty(cols, rows);
   pty.open();
