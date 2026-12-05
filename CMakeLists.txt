@@ -13,7 +13,7 @@ add_executable(sandpiper
     src/main.cc
 )
 
-target_link_libraries(sandpiper PRIVATE pty ui terminal)
+target_link_libraries(sandpiper PRIVATE pty ui terminal support)
 
 target_include_directories(sandpiper PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include

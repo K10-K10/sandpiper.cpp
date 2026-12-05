@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "pty/pty_session.h"
+#include "support/logger/logger.h"
 #include "ui/render.h"
 #include "ui/window.h"
 
@@ -98,7 +99,6 @@ void setup_input_callbacks(GLFWwindow* win, sandpiper::pty::pty* pty_ptr) {
 }
 
 }  // namespace
-
 
 int main() {
   sandpiper::ui::Window window(1000, 1000, "Hello! Everyone");
