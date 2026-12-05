@@ -14,9 +14,10 @@
 namespace sandpiper::support {
 namespace logger {
 enum class type : uint8_t {
-  info = 0,
-  warning = 1,
-  error = 2,
+  debug = 0,
+  info = 1,
+  warning = 2,
+  error = 3,
 };
 }
 
@@ -47,7 +48,6 @@ class Logger {
     }
   };
 
- private:
   void activate_debug_print(bool flag = true) {
     this->is_activate_print_ = flag;
   };
@@ -58,6 +58,7 @@ class Logger {
     this->logging_level_ = type;
   };
 
+ private:
   void commit(sandpiper::support::logger::type, const std::string& msg);
 
   class LogStream {
@@ -102,6 +103,7 @@ class Logger {
   };
 
  public:
+  LogStream debug{this, sandpiper::support::logger::type::debug};
   LogStream info{this, sandpiper::support::logger::type::info};
   LogStream warning{this, sandpiper::support::logger::type::warning};
   LogStream error{this, sandpiper::support::logger::type::error};

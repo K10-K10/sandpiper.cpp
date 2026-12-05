@@ -17,7 +17,10 @@ void sandpiper::support::Logger::commit(sandpiper::support::logger::type type,
                 std::chrono::system_clock::now().time_since_epoch())
                 .count();
   std::string type_name, name;
-  if (type == sandpiper::support::logger::type::info) {
+  if (type == sandpiper::support::logger::type::debug) {
+    type_name = "\e[32mDBUG\e[0m";
+    name = "DBUG";
+  } else if (type == sandpiper::support::logger::type::info) {
     type_name = "\e[36mINFO\e[0m";
     name = "INFO";
   } else if (type == sandpiper::support::logger::type::warning) {
