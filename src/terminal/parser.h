@@ -1,7 +1,7 @@
 // copyright (c) 2026 K10-K10
 
 // NOTE: depending
-// https://ecma-international.org/wp-content/uploads/ECMA-48_5th_edition_june_1991.pdf
+// https://invisible-island.net/xterm/ctlseqs/ctlseqs.html
 #ifndef SRC_TERMINAL_PARSER_H_
 #define SRC_TERMINAL_PARSER_H_
 
