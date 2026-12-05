@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_subdirectory(src/pty)
 add_subdirectory(src/ui)
 add_subdirectory(src/terminal)
+add_subdirectory(src/support)
 
 add_executable(sandpiper
     src/main.cc
