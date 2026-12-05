@@ -101,6 +101,10 @@ void setup_input_callbacks(GLFWwindow* win, sandpiper::pty::pty* pty_ptr) {
 }  // namespace
 
 int main() {
+  sandpiper::support::log.activate_debug_file(false);
+  sandpiper::support::log.set_logging_level(
+      sandpiper::support::logger::type::debug);
+  sandpiper::support::log.info << "start" << std::endl;
   sandpiper::ui::Window window(1000, 1000, "Hello! Everyone");
   sandpiper::ui::Render render;
   window.open_window();
@@ -112,6 +116,8 @@ int main() {
   sandpiper::pty::pty pty(cols, rows);
   pty.open();
   setup_input_callbacks(window.window(), &pty);
+  sandpiper::support::log.debug << "window open. size(1000, 1000) col:" << cols
+                                << " rows:" << rows << std::endl;
   while (window.running()) {
     window.begin_frame();
     render.render(pty.screen().active_grid());
@@ -120,5 +126,6 @@ int main() {
   }
   pty.close();
   window.close_window();
+  sandpiper::support::log.info << "close" << std::endl;
   return 0;
 }
