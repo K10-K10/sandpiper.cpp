@@ -1,3 +1,5 @@
+// NOTE: depending
+// https://ecma-international.org/wp-content/uploads/ECMA-48_5th_edition_june_1991.pdf
 #ifndef TERMINAL_PARSER_H
 #define TERMINAL_PARSER_H
 
