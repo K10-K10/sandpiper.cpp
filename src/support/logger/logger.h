@@ -25,26 +25,44 @@ class Logger {
       activate_debug_print(flag_debug_print);
       activate_debug_file(flag_debug_file);
       set_logging_level(logging_level);
-      ofs_ = std::ofstream("~/.config/sandpiper/log.txt");
+      ofs_.open("~/.config/sandpiper/log.txt", std::ios::out);
       this->is_exist_instance_ = true;
     }
   };
 
-  ~Logger();
+  ~Logger() {
+    if (ofs_.is_open()) {
+      ofs_.close();
+    }
+  };
 
  private:
   void activate_debug_print(bool flag = true);
   void activate_debug_file(bool flag = true);
   void set_logging_level(sandpiper::support::logger::type type);
 
+  void commit(sandpiper::support::logger::type, const std::string& msg);
+
   class LogStream {
    public:
-    LogStream();
+    LogStream(sandpiper::support::Logger* par,
+              sandpiper::support::logger::type type)
+        : par_(par), type_(type) {};
+    ~LogStream() { this->par_->commit(type_, buffer_); }
     template <typename T>
     LogStream& operator<<(const T& val);
+
+   private:
+    sandpiper::support::logger::type type_;
+    sandpiper::support::Logger* par_;
+    std::string buffer_;
   };
 
  public:
+  LogStream info{this, sandpiper::support::logger::type::info};
+  LogStream warning{this, sandpiper::support::logger::type::warning};
+  LogStream error{this, sandpiper::support::logger::type::error};
+
  private:
   struct LogEntry {
     std::chrono::system_clock::time_point timestamp;
