@@ -1,5 +1,7 @@
-#ifndef PTY_RENDER_CONFIG_H_
-#define PTY_RENDER_CONFIG_H_
+// copyright (c) 2026 K10-K10
+
+#ifndef SRC_PTY_READ_CONFIG_H_
+#define SRC_PTY_READ_CONFIG_H_
 
 #include <array>
 #include <cstdint>
@@ -23,4 +25,4 @@ struct params {
 const params read_config();
 }  // namespace sandpiper::config
 
-#endif
+#endif  // SRC_PTY_READ_CONFIG_H_

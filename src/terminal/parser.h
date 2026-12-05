@@ -1,10 +1,13 @@
+// copyright (c) 2026 K10-K10
+
 // NOTE: depending
 // https://ecma-international.org/wp-content/uploads/ECMA-48_5th_edition_june_1991.pdf
-#ifndef TERMINAL_PARSER_H
-#define TERMINAL_PARSER_H
+#ifndef SRC_TERMINAL_PARSER_H_
+#define SRC_TERMINAL_PARSER_H_
 
 #include <cstdint>
 #include <string_view>
+#include <vector>
 
 #include "terminal/screen.h"
 
@@ -15,7 +18,7 @@ enum class State { NORMAL, ESC, CSI, OSC, APC };
 
 class Parser {
  public:
-  Parser(sandpiper::terminal::Screen& screen) : screen_(screen) {}
+  explicit Parser(sandpiper::terminal::Screen& screen) : screen_(screen) {}
   void feed(const std::string_view& ptr);
 
  private:
@@ -32,4 +35,4 @@ class Parser {
 };
 }  // namespace sandpiper::terminal
 
-#endif
+#endif  // SRC_TERMINAL_PARSER_H_

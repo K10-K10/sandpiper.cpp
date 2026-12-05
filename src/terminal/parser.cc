@@ -1,6 +1,9 @@
+// copyright (c) 2026 K10-K10
+
 #include "terminal/parser.h"
 
 #include <string_view>
+#include <vector>
 
 #include "support/logger/logger.h"
 #include "terminal/screen.h"

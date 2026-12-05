@@ -1,9 +1,12 @@
+// copyright (c) 2026 K10-K10
+
 #include <poll.h>
 #include <pty.h>
 #include <pty/pty_session.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <cstdio>
 #include <cstdlib>
 #include <iostream>
 #include <string_view>

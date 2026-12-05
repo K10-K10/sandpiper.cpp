@@ -1,5 +1,6 @@
-#ifndef SANDPIPER_TERMINAL_SCREEN_H_
-#define SANDPIPER_TERMINAL_SCREEN_H_
+// copyright (c) 2026 K10-K10
+#ifndef SRC_TERMINAL_SCREEN_H_
+#define SRC_TERMINAL_SCREEN_H_
 
 #include <algorithm>
 #include <cstdint>
@@ -102,4 +103,4 @@ class Screen {
 
 }  // namespace sandpiper::terminal
 
-#endif  // SANDPIPER_TERMINAL_SCREEN_H_
+#endif  // SRC_TERMINAL_SCREEN_H_

@@ -1,6 +1,9 @@
-#include "screen.h"
+// copyright (c) 2026 K10-K10
+#include "terminal/screen.h"
 
 #include <algorithm>
+#include <utility>
+#include <vector>
 
 namespace sandpiper::terminal {
 
@@ -43,7 +46,8 @@ void Screen::scroll_up(uint16_t lines) {
   const uint16_t rows_to_scroll = std::min(lines, height_);
   for (uint16_t l = 0; l < rows_to_scroll; ++l) {
     Row top_row;
-    const auto row_start = active_grid_.begin() + static_cast<size_t>(l) * width_;
+    const auto row_start =
+        active_grid_.begin() + static_cast<size_t>(l) * width_;
     top_row.row.assign(row_start, row_start + width_);
     scrollback_rows_.push_back(std::move(top_row));
     if (scrollback_rows_.size() > max_scrollback_) {
@@ -62,8 +66,7 @@ void Screen::scroll_down(uint16_t lines) {
 
   const uint16_t rows_to_scroll = std::min(lines, height_);
   const size_t cells_to_scroll = static_cast<size_t>(rows_to_scroll) * width_;
-  std::move_backward(active_grid_.begin(),
-                     active_grid_.end() - cells_to_scroll,
+  std::move_backward(active_grid_.begin(), active_grid_.end() - cells_to_scroll,
                      active_grid_.end());
   std::fill(active_grid_.begin(), active_grid_.begin() + cells_to_scroll,
             Cell());

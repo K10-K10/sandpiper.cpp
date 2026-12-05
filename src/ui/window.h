@@ -1,5 +1,7 @@
-#ifndef SANDPIPER_UI_WINDOW_H
-#define SANDPIPER_UI_WINDOW_H
+// copyright (c) 2026 K10-K10
+
+#ifndef SRC_UI_WINDOW_H_
+#define SRC_UI_WINDOW_H_
 
 // clang-format off
 #include <glad/gl.h>
@@ -28,4 +30,4 @@ class Window {
 };
 }  // namespace sandpiper::ui
 
-#endif
+#endif  // SRC_UI_WINDOW_H_

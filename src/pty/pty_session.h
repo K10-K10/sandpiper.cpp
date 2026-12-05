@@ -1,5 +1,7 @@
-#ifndef PTY_PTY_SESSION_H
-#define PTY_PTY_SESSION_H
+// copyright (c) 2026 K10-K10
+
+#ifndef SRC_PTY_PTY_SESSION_H_
+#define SRC_PTY_PTY_SESSION_H_
 
 #include <poll.h>
 #include <sys/wait.h>
@@ -38,4 +40,4 @@ class pty {
 };
 }  // namespace sandpiper::pty
 
-#endif
+#endif  // SRC_PTY_PTY_SESSION_H_

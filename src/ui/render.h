@@ -1,5 +1,7 @@
-#ifndef SANDPIPER_UI_RENDER_H
-#define SANDPIPER_UI_RENDER_H
+// copyright (c) 2026 K10-K10
+
+#ifndef SRC_UI_RENDER_H_
+#define SRC_UI_RENDER_H_
 
 // clang-format off
 #include <glad/gl.h>
@@ -30,8 +32,9 @@ class Render {
  public:
   Render() = default;
   ~Render() {
-    if (glfwGetCurrentContext() != nullptr) cleanup();
-    else {
+    if (glfwGetCurrentContext() != nullptr) {
+      cleanup();
+    } else {
       for (auto& [cp, g] : glyphs_) g.texture_id = 0;
       if (face_) {
         FT_Done_Face(face_);
@@ -56,8 +59,8 @@ class Render {
 
   void render(const std::vector<sandpiper::terminal::Cell>& screen);
   void render(const sandpiper::terminal::Screen& screen);
-  void draw_line(float x1, float y1, float x2, float y2,
-                 uint32_t color, float line_width = 1.0f);
+  void draw_line(float x1, float y1, float x2, float y2, uint32_t color,
+                 float line_width = 1.0f);
 
   void change_font(const std::string& font_path);
   uint8_t cell_height() { return this->cell_height_; }
@@ -81,4 +84,4 @@ class Render {
 };
 }  // namespace sandpiper::ui
 
-#endif
+#endif  // SRC_UI_RENDER_H_

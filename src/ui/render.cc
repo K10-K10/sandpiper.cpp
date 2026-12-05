@@ -1,8 +1,6 @@
+// copyright (c) 2026 K10-K10
+
 #include "ui/render.h"
-
-#include <vector>
-
-#include "terminal/screen.h"
 
 // clang-format off
 #include <glad/gl.h>
@@ -17,6 +15,9 @@
 #include <iostream>
 #include <string>
 #include <unordered_map>
+#include <vector>
+
+#include "terminal/screen.h"
 
 bool sandpiper::ui::Render::setup(const std::string& font_path,
                                   uint8_t font_size, uint16_t win_width,
