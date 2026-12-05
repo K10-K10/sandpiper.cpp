@@ -101,7 +101,6 @@ void setup_input_callbacks(GLFWwindow* win, sandpiper::pty::pty* pty_ptr) {
 }  // namespace
 
 int main() {
-  sandpiper::support::log.activate_debug_file(false);
   sandpiper::support::log.set_logging_level(
       sandpiper::support::logger::type::debug);
   sandpiper::support::log.info << "start" << std::endl;

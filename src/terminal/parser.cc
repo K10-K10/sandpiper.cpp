@@ -2,6 +2,7 @@
 
 #include <string_view>
 
+#include "support/logger/logger.h"
 #include "terminal/screen.h"
 
 namespace sandpiper::terminal::parser_regex {}
@@ -111,51 +112,48 @@ void sandpiper::terminal::Parser::handle_CSI(
 
     // Erase BEGIN
     case 'J':
-      if (values.empty() || values[0] == 0){
+      if (values.empty() || values[0] == 0) {
         this->screen_.clear_screen(0);
-      }
-      else if (values[0]== 1){
+      } else if (values[0] == 1) {
         this->screen_.clear_screen(1);
-      }
-      else if (values[0] == 2){
+      } else if (values[0] == 2) {
         this->screen_.clear_screen(2);
-      }
-      else {
-        // TODO: Logging
+      } else {
+        support::log.warning << "Parser: syntax error. 'J' args:" << values[0]
+                             << std::endl;
         break;
       }
       break;
 
     case 'K':
-      if (values.empty() || values[0] == 0){
+      if (values.empty() || values[0] == 0) {
         this->screen_.clear_line(0);
-      }
-      else if (values[0]== 1){
+      } else if (values[0] == 1) {
         this->screen_.clear_line(1);
-      }
-      else if (values[0] == 2){
+      } else if (values[0] == 2) {
         this->screen_.clear_line(2);
-      }
-      else{
-        // TODO: logging
+      } else {
+        support::log.warning << "Parser: syntax error. 'K' args:" << values[0]
+                             << std::endl;
       }
       break;
     // Erase END
 
     // Style BEGIN
     case 'm':
-      if (values[0] == 0){
-      }else if (values[0] == 1){
-      }else if (values[0] == 2){
-      }else if (values[0] == 3){
-      }else if (values[0] == 4){
-      }else if (values[0] == 5){
-      }else if (values[0] == 6){
-      }else if (values[0] == 7){
-      }else if (values[0] == 8){
-      }else if (values[0] == 9){
-      }else {
-        // TODO: logging
+      if (values[0] == 0) {
+      } else if (values[0] == 1) {
+      } else if (values[0] == 2) {
+      } else if (values[0] == 3) {
+      } else if (values[0] == 4) {
+      } else if (values[0] == 5) {
+      } else if (values[0] == 6) {
+      } else if (values[0] == 7) {
+      } else if (values[0] == 8) {
+      } else if (values[0] == 9) {
+      } else {
+        support::log.warning << "Parser: syntax error. 'M' args:" << values[0]
+                             << std::endl;
       }
       break;
     // Style END

@@ -28,3 +28,5 @@ target_link_libraries(ui PUBLIC
     util
     dl
 )
+
+target_link_libraries(ui PRIVATE support)

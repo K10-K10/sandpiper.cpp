@@ -8,6 +8,7 @@
 #include <iostream>
 #include <string_view>
 
+#include "support/logger/logger.h"
 #include "terminal/parser.h"
 #include "terminal/screen.h"
 
@@ -57,7 +58,7 @@ bool pty::poll_once() {
     char buffer[4096];
     ssize_t read_size = read(master_fd, buffer, sizeof(buffer));
     if (read_size > 0) {
-      std::cout << "read" << std::endl;
+      sandpiper::support::log.debug << "read size:" << read_size << std::endl;
       this->parser_.feed(
           std::string_view(buffer, static_cast<size_t>(read_size)));
     } else if (read_size == 0) {

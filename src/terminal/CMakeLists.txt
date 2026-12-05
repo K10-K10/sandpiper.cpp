@@ -11,4 +11,4 @@ target_include_directories(terminal PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-target_link_libraries(terminal support)
+target_link_libraries(terminal PRIVATE support)
