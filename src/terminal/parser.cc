@@ -217,9 +217,13 @@ void sandpiper::terminal::Parser::handle_CSI(
       } else if (30 <= values[0] && values[0] <= 37) {
         this->current_fg =
             sandpiper::ui::style::user_base_colour.at(values[0] - 30);
+      } else if (values[0] == 39) {
+        this->current_fg = sandpiper::ui::style::default_fg;
       } else if (40 <= values[0] && values[0] <= 47) {
         this->current_fg =
             sandpiper::ui::style::user_base_colour.at(values[0] - 40);
+      } else if (values[0] == 49) {
+        this->current_bg = sandpiper::ui::style::default_bg;
       } else {
         support::log.warning
             << "Parser: syntax error. 'M' size:" << values.size()
