@@ -19,10 +19,24 @@ enum class CellFlags : uint16_t {
   ITALIC = 1 << 4,
   UNDERLINE = 1 << 5,
   SLOW_BLINK = 1 << 6,
-  REVERSE = 1 << 7,
-  STRIKETHROUGH = 1 << 8,
-  WRAP = 1 << 9,
+  FAST_BLINK = 1 << 7,
+  REVERSE = 1 << 8,
+  STRIKETHROUGH = 1 << 9,
+  WRAP = 1 << 10,
 };
+inline uint16_t& operator|=(uint16_t& lhs, CellFlags rhs) {
+  lhs |= static_cast<uint16_t>(rhs);
+  return lhs;
+}
+
+inline uint16_t& operator&=(uint16_t& lhs, CellFlags rhs) {
+  lhs &= static_cast<uint16_t>(rhs);
+  return lhs;
+}
+
+inline constexpr uint16_t operator~(CellFlags flag) {
+  return ~static_cast<uint16_t>(flag);
+}
 
 struct Cell {
   char32_t c = U' ';

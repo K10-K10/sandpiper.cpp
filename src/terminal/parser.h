@@ -28,6 +28,7 @@ class Parser {
   parser::State current_state_ = parser::State::NORMAL;
   std::uint16_t current_value_ = 0;
   bool has_current_value_ = false;
+  // TODO: Use default colour
   uint32_t current_bg = 0;  // continue previous #RRGGBB
   uint32_t current_fg = 0;  // continue previous #RRGGBB
   uint16_t current_flag = 0;

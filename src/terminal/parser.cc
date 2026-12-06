@@ -2,6 +2,7 @@
 
 #include "terminal/parser.h"
 
+#include <cstdint>
 #include <cstdio>
 #include <string>
 #include <string_view>
@@ -191,15 +192,27 @@ void sandpiper::terminal::Parser::handle_CSI(
     // Style BEGIN
     case 'm':
       if (values[0] == 0) {
+        this->current_bg = 0;
+        this->current_fg = 0;
+        this->current_flag = 0;
       } else if (values[0] == 1) {
+        this->current_flag |= sandpiper::terminal::CellFlags::BOLD;
       } else if (values[0] == 2) {
+        this->current_flag |= sandpiper::terminal::CellFlags::FAINT;
       } else if (values[0] == 3) {
+        this->current_flag |= sandpiper::terminal::CellFlags::ITALIC;
       } else if (values[0] == 4) {
+        this->current_flag |= sandpiper::terminal::CellFlags::UNDERLINE;
       } else if (values[0] == 5) {
+        this->current_flag |= sandpiper::terminal::CellFlags::SLOW_BLINK;
       } else if (values[0] == 6) {
+        this->current_flag |= sandpiper::terminal::CellFlags::FAST_BLINK;
       } else if (values[0] == 7) {
+        this->current_flag |= sandpiper::terminal::CellFlags::REVERSE;
       } else if (values[0] == 8) {
+        this->current_flag |= sandpiper::terminal::CellFlags::STRIKETHROUGH;
       } else if (values[0] == 9) {
+        this->current_flag |= sandpiper::terminal::CellFlags::WRAP;
       } else {
         support::log.warning << "Parser: syntax error. 'M' args:" << values[0]
                              << std::endl;
