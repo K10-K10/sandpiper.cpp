@@ -214,8 +214,9 @@ void sandpiper::terminal::Parser::handle_CSI(
       } else if (values[0] == 9) {
         this->current_flag |= sandpiper::terminal::CellFlags::WRAP;
       } else {
-        support::log.warning << "Parser: syntax error. 'M' args:" << values[0]
-                             << std::endl;
+        support::log.warning
+            << "Parser: syntax error. 'M' size:" << values.size()
+            << " args:" << values[0] << std::endl;
       }
       break;
     // Style END
