@@ -16,6 +16,7 @@
 namespace sandpiper::terminal::parser_regex {}
 
 std::vector<uint16_t> values;
+std::string buff_;
 
 std::string escape_raw_bytes(std::string_view sv) {
   // for debug.
@@ -87,7 +88,7 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
           values.clear();
           values = {};
         } else if (ch == ']') {
-          // current_state_ = sandpiper::terminal::parser::State::OSC;
+          current_state_ = sandpiper::terminal::parser::State::OSC;
         } else {
           current_state_ = sandpiper::terminal::parser::State::NORMAL;
         }
@@ -112,6 +113,15 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
         }
         break;
       case sandpiper::terminal::parser::State::OSC:
+        static uint8_t option;
+        if (ch == '\x07' || ch == '\x1b') {
+          // handle_OSC(option, buff_)
+          current_state_ = sandpiper::terminal::parser::State::NORMAL;
+        } else if (ch >= '0' && ch <= '9') {
+          option += ch;
+        } else {
+          buff_ += ch;
+        }
         break;
       default:
         break;
