@@ -2,6 +2,8 @@
 
 #include "terminal/parser.h"
 
+#include <cstdio>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -12,7 +14,51 @@ namespace sandpiper::terminal::parser_regex {}
 
 std::vector<uint16_t> values;
 
+std::string escape_raw_bytes(std::string_view sv) {
+  // for debug.
+  std::string out;
+  out.reserve(sv.size() * 2);
+
+  for (unsigned char ch : sv) {
+    switch (ch) {
+      case '\x1b':
+        out += "\\x1b";
+        break;
+      case '\r':
+        out += "\\r";
+        break;
+      case '\n':
+        out += "\\n";
+        break;
+      case '\t':
+        out += "\\t";
+        break;
+      case '\b':
+        out += "\\b";
+        break;
+      case '\0':
+        out += "\\0";
+        break;
+      case '\\':
+        out += "\\\\";
+        break;
+      default:
+        if (ch < 0x20 || ch == 0x7F) {
+          char buf[8];
+          std::snprintf(buf, sizeof(buf), "\\x%02X", ch);
+          out += buf;
+        } else {
+          out.push_back(static_cast<char>(ch));
+        }
+        break;
+    }
+  }
+  return out;
+}
+
 void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
+  sandpiper::support::log.debug << "Feeded string: " << escape_raw_bytes(ptr)
+                                << std::endl;
   for (unsigned char ch : ptr) {
     switch (this->current_state_) {
       case sandpiper::terminal::parser::State::NORMAL:
