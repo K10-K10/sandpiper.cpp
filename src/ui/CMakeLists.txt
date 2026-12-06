@@ -10,6 +10,7 @@ add_library(ui STATIC
     window.cc
     render.cc
     font.cc
+    style.cc
 )
 
 target_include_directories(ui PUBLIC
