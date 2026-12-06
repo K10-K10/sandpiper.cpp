@@ -1,3 +1,4 @@
+// copyright (c) 2026 K10-K10
 #include "support/logger/logger.h"
 
 #include <chrono>
@@ -41,5 +42,5 @@ void sandpiper::support::Logger::commit(sandpiper::support::logger::type type,
     }
   }
   return;
-};
+}
 }  // namespace sandpiper::support

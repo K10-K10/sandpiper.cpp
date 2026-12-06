@@ -1,5 +1,6 @@
-#ifndef SUPPORT_LOGGER_H_
-#define SUPPORT_LOGGER_H_
+// copyright (c) 2026 K10-K10
+#ifndef SRC_SUPPORT_LOGGER_LOGGER_H_
+#define SRC_SUPPORT_LOGGER_LOGGER_H_
 
 #include <chrono>
 #include <concepts>
@@ -9,6 +10,7 @@
 #include <mutex>
 #include <ostream>
 #include <sstream>
+#include <string>
 #include <string_view>
 
 namespace sandpiper::support {
@@ -40,23 +42,21 @@ class Logger {
       }
       this->is_exist_instance_ = true;
     }
-  };
+  }
 
   ~Logger() {
     if (ofs_.is_open()) {
       ofs_.close();
     }
-  };
+  }
 
   void activate_debug_print(bool flag = true) {
     this->is_activate_print_ = flag;
-  };
-  void activate_debug_file(bool flag = true) {
-    this->is_activate_file_ = flag;
-  };
+  }
+  void activate_debug_file(bool flag = true) { this->is_activate_file_ = flag; }
   void set_logging_level(sandpiper::support::logger::type type) {
     this->logging_level_ = type;
-  };
+  }
 
  private:
   void commit(sandpiper::support::logger::type, const std::string& msg);
@@ -126,4 +126,4 @@ class Logger {
 inline Logger log(true, true, sandpiper::support::logger::type::info);
 }  // namespace sandpiper::support
 
-#endif
+#endif  // SRC_SUPPORT_LOGGER_LOGGER_H_
