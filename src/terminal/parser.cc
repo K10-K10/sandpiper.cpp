@@ -2,6 +2,7 @@
 
 #include "terminal/parser.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <string>
@@ -191,70 +192,76 @@ void sandpiper::terminal::Parser::handle_CSI(
     // Erase END
 
     // Style BEGIN
-    case 'm':
-      if (values[0] == 0) {
-        this->current_bg = 0;
-        this->current_fg = 0;
-        this->current_flag = 0;
-      } else if (values[0] == 1) {
-        this->current_flag |= sandpiper::terminal::CellFlags::BOLD;
-      } else if (values[0] == 2) {
-        this->current_flag |= sandpiper::terminal::CellFlags::FAINT;
-      } else if (values[0] == 3) {
-        this->current_flag |= sandpiper::terminal::CellFlags::ITALIC;
-      } else if (values[0] == 4) {
-        this->current_flag |= sandpiper::terminal::CellFlags::UNDERLINE;
-      } else if (values[0] == 5) {
-        this->current_flag |= sandpiper::terminal::CellFlags::SLOW_BLINK;
-      } else if (values[0] == 6) {
-        this->current_flag |= sandpiper::terminal::CellFlags::FAST_BLINK;
-      } else if (values[0] == 7) {
-        this->current_flag |= sandpiper::terminal::CellFlags::REVERSE;
-      } else if (values[0] == 8) {
-        this->current_flag |= sandpiper::terminal::CellFlags::STRIKETHROUGH;
-      } else if (values[0] == 9) {
-        this->current_flag |= sandpiper::terminal::CellFlags::WRAP;
-      } else if (values[0] == 21) {
-        this->current_flag &= ~sandpiper::terminal::CellFlags::BOLD;
-      } else if (values[0] == 22) {
-        this->current_flag &= ~sandpiper::terminal::CellFlags::FAINT;
-      } else if (values[0] == 23) {
-        this->current_flag &= ~sandpiper::terminal::CellFlags::ITALIC;
-      } else if (values[0] == 24) {
-        this->current_flag &= ~sandpiper::terminal::CellFlags::UNDERLINE;
-      } else if (values[0] == 25) {
-        this->current_flag &= ~sandpiper::terminal::CellFlags::SLOW_BLINK;
-      } else if (values[0] == 26) {
-        this->current_flag &= ~sandpiper::terminal::CellFlags::FAST_BLINK;
-      } else if (values[0] == 27) {
-        this->current_flag &= ~sandpiper::terminal::CellFlags::REVERSE;
-      } else if (values[0] == 28) {
-        this->current_flag &= ~sandpiper::terminal::CellFlags::STRIKETHROUGH;
-      } else if (values[0] == 29) {
-        this->current_flag &= ~sandpiper::terminal::CellFlags::WRAP;
-      } else if (30 <= values[0] && values[0] <= 37) {
-        this->current_fg =
-            sandpiper::ui::style::user_base_colour.at(values[0] - 30);
-      } else if (90 <= values[0] && values[0] <= 97) {
-        this->current_fg =
-            sandpiper::ui::style::user_base_colour.at(values[0] - 90);
-      } else if (values[0] == 39) {
-        this->current_fg = sandpiper::ui::style::default_fg;
-      } else if (40 <= values[0] && values[0] <= 47) {
-        this->current_fg =
-            sandpiper::ui::style::user_base_colour.at(values[0] - 40);
-      } else if (100 <= values[0] && values[0] <= 107) {
-        this->current_fg =
-            sandpiper::ui::style::user_base_colour.at(values[0] - 100);
-      } else if (values[0] == 49) {
-        this->current_bg = sandpiper::ui::style::default_bg;
-      } else {
-        support::log.warning
-            << "Parser: syntax error. 'M' size:" << values.size()
-            << " args:" << values[0] << std::endl;
+    case 'm': {
+      std::size_t index = 0;
+      while (index < values.size()) {
+        if (values[index] == 0) {
+          this->current_bg = 0;
+          this->current_fg = 0;
+          this->current_flag = 0;
+        } else if (values[index] == 1) {
+          this->current_flag |= sandpiper::terminal::CellFlags::BOLD;
+        } else if (values[index] == 2) {
+          this->current_flag |= sandpiper::terminal::CellFlags::FAINT;
+        } else if (values[index] == 3) {
+          this->current_flag |= sandpiper::terminal::CellFlags::ITALIC;
+        } else if (values[index] == 4) {
+          this->current_flag |= sandpiper::terminal::CellFlags::UNDERLINE;
+        } else if (values[index] == 5) {
+          this->current_flag |= sandpiper::terminal::CellFlags::SLOW_BLINK;
+        } else if (values[index] == 6) {
+          this->current_flag |= sandpiper::terminal::CellFlags::FAST_BLINK;
+        } else if (values[index] == 7) {
+          this->current_flag |= sandpiper::terminal::CellFlags::REVERSE;
+        } else if (values[index] == 8) {
+          this->current_flag |= sandpiper::terminal::CellFlags::STRIKETHROUGH;
+        } else if (values[index] == 9) {
+          this->current_flag |= sandpiper::terminal::CellFlags::WRAP;
+        } else if (values[index] == 21) {
+          this->current_flag &= ~sandpiper::terminal::CellFlags::BOLD;
+        } else if (values[index] == 22) {
+          this->current_flag &= ~sandpiper::terminal::CellFlags::FAINT;
+        } else if (values[index] == 23) {
+          this->current_flag &= ~sandpiper::terminal::CellFlags::ITALIC;
+        } else if (values[index] == 24) {
+          this->current_flag &= ~sandpiper::terminal::CellFlags::UNDERLINE;
+        } else if (values[index] == 25) {
+          this->current_flag &= ~sandpiper::terminal::CellFlags::SLOW_BLINK;
+        } else if (values[index] == 26) {
+          this->current_flag &= ~sandpiper::terminal::CellFlags::FAST_BLINK;
+        } else if (values[index] == 27) {
+          this->current_flag &= ~sandpiper::terminal::CellFlags::REVERSE;
+        } else if (values[index] == 28) {
+          this->current_flag &= ~sandpiper::terminal::CellFlags::STRIKETHROUGH;
+        } else if (values[index] == 29) {
+          this->current_flag &= ~sandpiper::terminal::CellFlags::WRAP;
+        } else if (30 <= values[index] && values[index] <= 37) {
+          this->current_fg =
+              sandpiper::ui::style::user_base_colour.at(values[index] - 30);
+        } else if (90 <= values[index] && values[index] <= 97) {
+          this->current_fg =
+              sandpiper::ui::style::user_base_colour.at(values[index] - 90);
+        } else if (values[index] == 39) {
+          this->current_fg = sandpiper::ui::style::default_fg;
+        } else if (40 <= values[index] && values[index] <= 47) {
+          this->current_fg =
+              sandpiper::ui::style::user_base_colour.at(values[index] - 40);
+        } else if (100 <= values[index] && values[index] <= 107) {
+          this->current_fg =
+              sandpiper::ui::style::user_base_colour.at(values[index] - 100);
+        } else if (values[index] == 49) {
+          this->current_bg = sandpiper::ui::style::default_bg;
+        } else {
+          support::log.warning
+              << "Parser: syntax error. 'M' size:" << values.size()
+              << " args:" << values[index] << std::endl;
+        }
+        ++index;
       }
       break;
-    // Style END
+    }
+      // Style END
+
     default:
       support::log.debug << "CSI command:" << command
                          << " arg size:" << values.size() << std::endl;
