@@ -49,7 +49,7 @@ int Window::close_window() {
 }
 
 void Window::begin_frame() {
-  glClearColor(0.1f, 0.1f, 0.12f, 1.0f);
+  glClearColor(0.4f, 0.4f, 0.4f, 1.0f);
   glClear(GL_COLOR_BUFFER_BIT);
 }
 
