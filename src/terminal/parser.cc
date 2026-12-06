@@ -71,8 +71,8 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
         } else if (ch == '\x1B') {
           current_state_ = sandpiper::terminal::parser::State::ESC;
         } else if (ch >= 0x20) {
-          sandpiper::terminal::Cell c;
-          c.c = ch;
+          sandpiper::terminal::Cell c{ch, this->current_bg, this->current_fg,
+                                      this->current_flag};
           screen_.put_char(c);
         }
         break;
