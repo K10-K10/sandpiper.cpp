@@ -214,14 +214,38 @@ void sandpiper::terminal::Parser::handle_CSI(
         this->current_flag |= sandpiper::terminal::CellFlags::STRIKETHROUGH;
       } else if (values[0] == 9) {
         this->current_flag |= sandpiper::terminal::CellFlags::WRAP;
+      } else if (values[0] == 21) {
+        this->current_flag &= ~sandpiper::terminal::CellFlags::BOLD;
+      } else if (values[0] == 22) {
+        this->current_flag &= ~sandpiper::terminal::CellFlags::FAINT;
+      } else if (values[0] == 23) {
+        this->current_flag &= ~sandpiper::terminal::CellFlags::ITALIC;
+      } else if (values[0] == 24) {
+        this->current_flag &= ~sandpiper::terminal::CellFlags::UNDERLINE;
+      } else if (values[0] == 25) {
+        this->current_flag &= ~sandpiper::terminal::CellFlags::SLOW_BLINK;
+      } else if (values[0] == 26) {
+        this->current_flag &= ~sandpiper::terminal::CellFlags::FAST_BLINK;
+      } else if (values[0] == 27) {
+        this->current_flag &= ~sandpiper::terminal::CellFlags::REVERSE;
+      } else if (values[0] == 28) {
+        this->current_flag &= ~sandpiper::terminal::CellFlags::STRIKETHROUGH;
+      } else if (values[0] == 29) {
+        this->current_flag &= ~sandpiper::terminal::CellFlags::WRAP;
       } else if (30 <= values[0] && values[0] <= 37) {
         this->current_fg =
             sandpiper::ui::style::user_base_colour.at(values[0] - 30);
+      } else if (90 <= values[0] && values[0] <= 97) {
+        this->current_fg =
+            sandpiper::ui::style::user_base_colour.at(values[0] - 90);
       } else if (values[0] == 39) {
         this->current_fg = sandpiper::ui::style::default_fg;
       } else if (40 <= values[0] && values[0] <= 47) {
         this->current_fg =
             sandpiper::ui::style::user_base_colour.at(values[0] - 40);
+      } else if (100 <= values[0] && values[0] <= 107) {
+        this->current_fg =
+            sandpiper::ui::style::user_base_colour.at(values[0] - 100);
       } else if (values[0] == 49) {
         this->current_bg = sandpiper::ui::style::default_bg;
       } else {
@@ -232,6 +256,8 @@ void sandpiper::terminal::Parser::handle_CSI(
       break;
     // Style END
     default:
+      support::log.debug << "CSI command:" << command
+                         << " arg size:" << values.size() << std::endl;
       break;
   }
 }
