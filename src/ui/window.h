@@ -8,6 +8,8 @@
 #include <GLFW/glfw3.h>
 // clang-format on
 
+#include <string>
+
 namespace sandpiper::ui {
 class Window {
  public:
@@ -21,6 +23,11 @@ class Window {
 
   void begin_frame();
   void end_frame();
+  void change_window_title(const std::string& ntitle) {
+    const char* title_ = ntitle.data();
+    glfwSetWindowTitle(this->window_, title_);
+  };
+
   GLFWwindow* window() { return this->window_; }
 
  private:
