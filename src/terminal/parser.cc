@@ -10,6 +10,7 @@
 
 #include "support/logger/logger.h"
 #include "terminal/screen.h"
+#include "ui/style.h"
 
 namespace sandpiper::terminal::parser_regex {}
 
@@ -213,6 +214,12 @@ void sandpiper::terminal::Parser::handle_CSI(
         this->current_flag |= sandpiper::terminal::CellFlags::STRIKETHROUGH;
       } else if (values[0] == 9) {
         this->current_flag |= sandpiper::terminal::CellFlags::WRAP;
+      } else if (30 <= values[0] && values[0] <= 37) {
+        this->current_fg =
+            sandpiper::ui::style::user_base_colour.at(values[0] - 30);
+      } else if (40 <= values[0] && values[0] <= 47) {
+        this->current_fg =
+            sandpiper::ui::style::user_base_colour.at(values[0] - 40);
       } else {
         support::log.warning
             << "Parser: syntax error. 'M' size:" << values.size()
