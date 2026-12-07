@@ -1,7 +1,8 @@
-// copyright (c) 2026 K10-K10
+// cppright (c) 2026 K10-K10
 
 // NOTE: depending
 // https://invisible-island.net/xterm/ctlseqs/ctlseqs.html
+
 #ifndef SRC_TERMINAL_PARSER_H_
 #define SRC_TERMINAL_PARSER_H_
 
@@ -23,7 +24,8 @@ class Parser {
   void feed(const std::string_view& ptr);
 
  private:
-  void handle_CSI(unsigned char command, const std::vector<uint16_t>& values);
+  void handle_CSI(unsigned char command,
+                  const std::vector<std::uint16_t>& values);
 
  private:
   parser::State current_state_ = parser::State::NORMAL;
@@ -36,6 +38,7 @@ class Parser {
   uint16_t current_flag = 0;
   sandpiper::terminal::Screen& screen_;
 };
+
 }  // namespace sandpiper::terminal
 
 #endif  // SRC_TERMINAL_PARSER_H_
