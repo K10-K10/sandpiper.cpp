@@ -18,6 +18,7 @@ namespace sandpiper::terminal::parser_regex {}
 
 std::vector<uint16_t> values;
 std::string buff_;
+unsigned char osc_option = '\0';
 
 std::string escape_raw_bytes(std::string_view sv) {
   // for debug.
@@ -114,14 +115,21 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
         }
         break;
       case sandpiper::terminal::parser::State::OSC:
-        static uint8_t option;
+        static bool block = false;
         if (ch == '\x07' || ch == '\x1b') {
-          // handle_OSC(option, buff_)
+          this->handle_OSC(osc_option, buff_);
+          osc_option = '\0';
+          buff_.clear();
           current_state_ = sandpiper::terminal::parser::State::NORMAL;
-        } else if (ch >= '0' && ch <= '9') {
-          option += ch;
+        } else if (osc_option == '\0') {
+          osc_option = ch;
+          block = true;
         } else {
-          buff_ += ch;
+          if (!block) {
+            buff_ += ch;
+          } else {
+            block = false;
+          }
         }
         break;
       default:
@@ -276,6 +284,19 @@ void sandpiper::terminal::Parser::handle_CSI(
     default:
       support::log.debug << "CSI command:" << command
                          << " arg size:" << values.size() << std::endl;
+      break;
+  }
+}
+
+void sandpiper::terminal::Parser::handle_OSC(unsigned char opt,
+                                             const std::string& value) {
+  support::log.debug << "OSC handle op: " << opt << "val : " << value
+                     << std::endl;
+  switch (opt) {
+    case '2':
+      sandpiper::ui::window.change_window_title(value);
+      break;
+    default:
       break;
   }
 }

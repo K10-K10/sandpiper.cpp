@@ -26,6 +26,7 @@ class Parser {
  private:
   void handle_CSI(unsigned char command,
                   const std::vector<std::uint16_t>& values);
+  void handle_OSC(unsigned char command, const std::string& value);
 
  private:
   parser::State current_state_ = parser::State::NORMAL;
