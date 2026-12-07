@@ -13,7 +13,7 @@
 namespace sandpiper::ui {
 class Window {
  public:
-  Window(int width, int height, const char* title)
+  explicit Window(int width, int height, const char* title)
       : width_(width), height_(height), title_(title) {}
   ~Window() { close_window(); }
   bool running() { return !glfwWindowShouldClose(this->window_); }
@@ -35,6 +35,10 @@ class Window {
   const char* title_;
   GLFWwindow* window_ = nullptr;
 };
+
+// TODO (K10-K10): set default size
+inline Window window(1000, 1000, "sandpiper");
+
 }  // namespace sandpiper::ui
 
 #endif  // SRC_UI_WINDOW_H_

@@ -106,9 +106,8 @@ int main() {
   sandpiper::support::log.set_logging_level(
       sandpiper::support::logger::type::debug);
   sandpiper::support::log.info << "start" << std::endl;
-  sandpiper::ui::Window window(1000, 1000, "Hello! Everyone");
   sandpiper::ui::Render render;
-  window.open_window();
+  sandpiper::ui::window.open_window();
   render.setup(FONT_PATH, 16, 1000, 1000);
 
   uint16_t cols = 1000 / render.cell_width();
@@ -116,17 +115,17 @@ int main() {
 
   sandpiper::pty::pty pty(cols, rows);
   pty.open();
-  setup_input_callbacks(window.window(), &pty);
+  setup_input_callbacks(sandpiper::ui::window.window(), &pty);
   sandpiper::support::log.debug << "window open. size(1000, 1000) col:" << cols
                                 << " rows:" << rows << std::endl;
-  while (window.running()) {
-    window.begin_frame();
+  while (sandpiper::ui::window.running()) {
+    sandpiper::ui::window.begin_frame();
     render.render(pty.screen().active_grid());
-    window.end_frame();
+    sandpiper::ui::window.end_frame();
     if (!pty.poll_once()) break;
   }
   pty.close();
-  window.close_window();
+  sandpiper::ui::window.close_window();
   sandpiper::support::log.info << "close" << std::endl;
   return 0;
 }

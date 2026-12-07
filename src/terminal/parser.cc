@@ -12,6 +12,7 @@
 #include "support/logger/logger.h"
 #include "terminal/screen.h"
 #include "ui/style.h"
+#include "ui/window.h"
 
 namespace sandpiper::terminal::parser_regex {}
 
