@@ -149,11 +149,12 @@ void sandpiper::terminal::Parser::handle_CSI(
       this->screen_.move_cursor_rel(0, values[0]);
       break;
     case 'C':
-      this->screen_.move_cursor_rel(-values[0], 0);
-      break;
-    case 'D':
       this->screen_.move_cursor_rel(values[0], 0);
       break;
+    case 'D': {
+      this->screen_.move_cursor_rel(-values[0], 0);
+      break;
+    }
     case 'E':
       this->screen_.move_cursor_rel(0, values[0]);
       this->screen_.move_hol();
