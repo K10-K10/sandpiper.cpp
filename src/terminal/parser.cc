@@ -133,6 +133,8 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
         }
         break;
       default:
+        sandpiper::support::log.warning << "Unsupported EscapeCode."
+                                        << std::endl;
         break;
     }
   }
@@ -283,8 +285,8 @@ void sandpiper::terminal::Parser::handle_CSI(
       // Style END
 
     default:
-      support::log.debug << "CSI command:" << command
-                         << " arg size:" << values.size() << std::endl;
+      support::log.warning << "Unsupported CSI command:" << command
+                           << " arg size:" << values.size() << std::endl;
       break;
   }
 }
@@ -298,6 +300,8 @@ void sandpiper::terminal::Parser::handle_OSC(unsigned char opt,
       sandpiper::ui::window.change_window_title(value);
       break;
     default:
+      support::log.warning << "Unsupported OSC command:" << opt
+                           << " val: " << value << std::endl;
       break;
   }
 }
