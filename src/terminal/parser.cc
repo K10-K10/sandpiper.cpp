@@ -275,7 +275,7 @@ void sandpiper::terminal::Parser::handle_CSI(
           this->current_bg = sandpiper::ui::style::default_bg;
         } else {
           support::log.warning
-              << "Parser: syntax error. 'M' size:" << values.size()
+              << "Parser: syntax error. 'm' size:" << values.size()
               << " args:" << values[index] << std::endl;
         }
         ++index;
