@@ -106,24 +106,18 @@ int Screen::insert_cell(std::vector<Cell>& grid, uint16_t x, uint16_t y,
 }
 
 void Screen::put_char(const Cell& cell) {
-  bool is_wide = cell.has_flag(CellFlags::WIDE_CHAR);
-  uint16_t char_width = is_wide ? 2 : 1;
+  uint32_t idx = calc_index(cursor_x_, cursor_y_);
+  active_grid_[idx] = cell;
 
-  if (cursor_x_ + char_width > width_) {
+  cursor_x_++;
+  if (cursor_x_ >= width_) {
     cursor_x_ = 0;
-    new_line(true);
-  }
-
-  insert_cell(active_grid_, cursor_x_, cursor_y_, cell);
-  ++cursor_x_;
-
-  if (is_wide && cursor_x_ < width_) {
-    Cell spacer = cell;
-    spacer.c = U' ';
-    spacer.remove_flag(CellFlags::WIDE_CHAR);
-    spacer.add_flag(CellFlags::WIDE_CHAR_SPACER);
-    insert_cell(active_grid_, cursor_x_, cursor_y_, spacer);
-    ++cursor_x_;
+    cursor_y_++;
+    if (cursor_y_ >= height_) {
+      scroll_up(1);
+      cursor_y_ = height_ - 1;
+    }
+    active_grid_[calc_index(0, cursor_y_)].add_flag(CellFlags::WRAP);
   }
 }
 
@@ -143,26 +137,36 @@ void Screen::clear() {
 }
 
 void Screen::clear_screen(uint8_t mode) {
-  uint32_t cur = calc_index(cursor_x_, cursor_y_);
+  if (active_grid_.empty()) return;
+
+  uint32_t grid_size = static_cast<uint32_t>(active_grid_.size());
+  uint32_t cur =
+      std::min<uint32_t>(calc_index(cursor_x_, cursor_y_), grid_size);
+
   if (mode == 0) {
     std::fill(active_grid_.begin() + cur, active_grid_.end(), Cell());
   } else if (mode == 1) {
-    std::fill(active_grid_.begin(), active_grid_.begin() + cur + 1, Cell());
+    uint32_t end_idx = std::min<uint32_t>(cur + 1, grid_size);
+    std::fill(active_grid_.begin(), active_grid_.begin() + end_idx, Cell());
   } else if (mode == 2 || mode == 3) {
     std::fill(active_grid_.begin(), active_grid_.end(), Cell());
   }
 }
 
 void Screen::clear_line(uint8_t mode) {
+  if (active_grid_.empty()) return;
+
+  uint32_t grid_size = static_cast<uint32_t>(active_grid_.size());
   uint32_t row_start = calc_index(0, cursor_y_);
-  uint32_t row_end = row_start + width_;
-  uint32_t cur = calc_index(cursor_x_, cursor_y_);
+  uint32_t row_end = std::min<uint32_t>(row_start + width_, grid_size);
+  uint32_t cur = std::min<uint32_t>(calc_index(cursor_x_, cursor_y_), row_end);
 
   if (mode == 0) {
     std::fill(active_grid_.begin() + cur, active_grid_.begin() + row_end,
               Cell());
   } else if (mode == 1) {
-    std::fill(active_grid_.begin() + row_start, active_grid_.begin() + cur + 1,
+    uint32_t end_idx = std::min<uint32_t>(cur + 1, row_end);
+    std::fill(active_grid_.begin() + row_start, active_grid_.begin() + end_idx,
               Cell());
   } else if (mode == 2) {
     std::fill(active_grid_.begin() + row_start, active_grid_.begin() + row_end,
