@@ -8,14 +8,24 @@
 
 #include <ui/style.h>
 
-#include <iostream>
+#include "support/logger/logger.h"
 
 namespace sandpiper::ui {
 int Window::open_window() {
+  sandpiper::support::log.debug << "Opening window: title=\"" << title_
+                                << "\", size=" << width_ << "x" << height_
+                                << ", OpenGL=3.3 core" << std::endl;
+
   if (!glfwInit()) {
-    std::cerr << "Failed to initialize GLFW" << std::endl;
+    const char* description = nullptr;
+    const int code = glfwGetError(&description);
+    sandpiper::support::log.error
+        << "GLFW initialization failed (code=" << code
+        << "): " << (description ? description : "no error details")
+        << std::endl;
     return -1;
   }
+  sandpiper::support::log.debug << "GLFW initialized" << std::endl;
 
   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -24,17 +34,31 @@ int Window::open_window() {
   this->window_ =
       glfwCreateWindow(this->width_, this->height_, title_, nullptr, nullptr);
   if (!this->window_) {
-    std::cerr << "Failed to create GLFW window" << std::endl;
+    const char* description = nullptr;
+    const int code = glfwGetError(&description);
+    sandpiper::support::log.error
+        << "Window creation failed (title=\"" << title_ << "\", size=" << width_
+        << "x" << height_ << ", code=" << code
+        << "): " << (description ? description : "no error details")
+        << std::endl;
     glfwTerminate();
     return -1;
   }
   glfwMakeContextCurrent(this->window_);
+  sandpiper::support::log.debug << "OpenGL context made current" << std::endl;
 
   int version = gladLoadGL(glfwGetProcAddress);
   if (version == 0) {
-    std::cerr << "Failed to initialize GLAD" << std::endl;
+    sandpiper::support::log.error << "GLAD failed to load OpenGL functions"
+                                  << std::endl;
     return -1;
   }
+  const auto* gl_version = glGetString(GL_VERSION);
+  sandpiper::support::log.debug
+      << "OpenGL loaded: "
+      << (gl_version ? reinterpret_cast<const char*>(gl_version)
+                     : "version unavailable")
+      << std::endl;
   return 0;
 }
 
@@ -42,11 +66,12 @@ int Window::close_window() {
   if (window_ == nullptr) {
     return -1;
   }
+  sandpiper::support::log.debug << "Closing window" << std::endl;
   glfwDestroyWindow(this->window_);
   glfwTerminate();
-  if (window_) {
-    this->window_ = nullptr;
-  }
+  this->window_ = nullptr;
+  sandpiper::support::log.debug << "Window closed and GLFW terminated"
+                                << std::endl;
   return 0;
 }
 
