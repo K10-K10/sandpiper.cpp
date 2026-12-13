@@ -139,48 +139,69 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
     }
   }
 }
-
 void sandpiper::terminal::Parser::handle_CSI(
     unsigned char command, const std::vector<std::uint16_t>& values) {
+  auto get_param = [&](size_t index, uint16_t default_val = 1) -> uint16_t {
+    if (index >= values.size() || values[index] == 0) {
+      return default_val;
+    }
+    return values[index];
+  };
+
   switch (command) {
     // Cursor moving BEGIN
-    case 'A':
-      this->screen_.move_cursor_rel(0, -values[0]);
-      break;
-    case 'B':
-      this->screen_.move_cursor_rel(0, values[0]);
-      break;
-    case 'C':
-      this->screen_.move_cursor_rel(values[0], 0);
-      break;
-    case 'D': {
-      this->screen_.move_cursor_rel(-values[0], 0);
+    case 'A': {  // CUU: Cursor Up
+      int16_t n = static_cast<int16_t>(get_param(0, 1));
+      this->screen_.move_cursor_rel(0, -n);
       break;
     }
-    case 'E':
-      this->screen_.move_cursor_rel(0, values[0]);
+    case 'B': {  // CUD: Cursor Down
+      int16_t n = static_cast<int16_t>(get_param(0, 1));
+      this->screen_.move_cursor_rel(0, n);
+      break;
+    }
+    case 'C': {  // CUF: Cursor Forward
+      int16_t n = static_cast<int16_t>(get_param(0, 1));
+      this->screen_.move_cursor_rel(n, 0);
+      break;
+    }
+    case 'D': {  // CUB: Cursor Backward
+      int16_t n = static_cast<int16_t>(get_param(0, 1));
+      this->screen_.move_cursor_rel(-n, 0);
+      break;
+    }
+    case 'E': {  // CNL: Cursor Next Line
+      int16_t n = static_cast<int16_t>(get_param(0, 1));
+      this->screen_.move_cursor_rel(0, n);
       this->screen_.move_hol();
       break;
-    case 'F':
-      this->screen_.move_cursor_rel(0, -values[0]);
+    }
+    case 'F': {  // CPL: Cursor Previous Line
+      int16_t n = static_cast<int16_t>(get_param(0, 1));
+      this->screen_.move_cursor_rel(0, -n);
       this->screen_.move_hol();
       break;
-    case 'G':
-      this->screen_.move_cursor(values[0], this->screen_.cursor_y());
+    }
+    case 'G': {  // CHA: Cursor Horizontal Absolute (1-indexed -> 0-indexed)
+      uint16_t col = get_param(0, 1) - 1;
+      this->screen_.move_cursor(col, this->screen_.cursor_y());
       break;
+    }
     case 'H':
-    case 'f':
-      this->screen_.move_cursor(values[1], values[0]);
+    case 'f': {  // CUP: Cursor Position (1-indexed -> 0-indexed)
+      uint16_t row = get_param(0, 1) - 1;
+      uint16_t col = get_param(1, 1) - 1;
+      this->screen_.move_cursor(col, row);
       break;
+    }
     // Cursor moving END
 
     // Scrolling BEGIN
     case 'S':
-      this->screen_.scroll_up(values.empty() || values[0] == 0 ? 1 : values[0]);
+      this->screen_.scroll_up(get_param(0, 1));
       break;
     case 'T':
-      this->screen_.scroll_down(values.empty() || values[0] == 0 ? 1
-                                                                 : values[0]);
+      this->screen_.scroll_down(get_param(0, 1));
       break;
     // Scrolling END
 
