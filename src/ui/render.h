@@ -82,7 +82,7 @@ class Render {
   uint8_t font_size_;
   uint16_t win_width_, win_height_;
   uint8_t cell_width_ = 0, cell_height_ = 0, ascender_ = 0;
-  uint8_t cursor_width_ = 2, cursor_height_ = 0;
+  uint8_t cursor_width_ = 1, cursor_height_ = 0;
 };
 }  // namespace sandpiper::ui
 
