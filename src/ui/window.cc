@@ -6,6 +6,8 @@
 #include <GLFW/glfw3.h>
 // clang-format on
 
+#include <ui/style.h>
+
 #include <iostream>
 
 namespace sandpiper::ui {
@@ -49,7 +51,9 @@ int Window::close_window() {
 }
 
 void Window::begin_frame() {
-  glClearColor(0.4f, 0.4f, 0.4f, 1.0f);
+  glClearColor(((sandpiper::ui::style::default_bg >> 16) & 0xFF) / 255.0f,
+               ((sandpiper::ui::style::default_bg >> 8) & 0xFF) / 255.0f,
+               (sandpiper::ui::style::default_bg & 0xFF) / 255.0f, 1.0f);
   glClear(GL_COLOR_BUFFER_BIT);
 }
 

@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "support/logger/logger.h"
+#include "ui/style.h"
 
 namespace sandpiper::terminal {
 
@@ -42,8 +43,8 @@ inline constexpr uint16_t operator~(CellFlags flag) {
 
 struct Cell {
   char32_t c = U' ';
-  uint32_t bg = 0x111111;
-  uint32_t fg = 0xF8F8F2;
+  uint32_t bg = sandpiper::ui::style::default_bg;
+  uint32_t fg = sandpiper::ui::style::default_fg;
   uint16_t flags = 0;
 
   bool has_flag(CellFlags flag) const {

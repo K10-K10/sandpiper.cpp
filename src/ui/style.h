@@ -23,7 +23,7 @@ constexpr std::array<uint32_t, 8> default_base_colour{
 };
 
 inline std::uint32_t default_fg = 0xFFFFFF;
-inline std::uint32_t default_bg = 0x000000;
+inline std::uint32_t default_bg = 0x0;
 
 inline std::array<uint32_t, 8> user_base_colour = default_base_colour;
 inline uint32_t base_colour(BaseColour c) {
