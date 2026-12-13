@@ -143,7 +143,8 @@ int main() {
 
     if (needs_redraw) {
       sandpiper::ui::window.begin_frame();
-      render.render(pty.screen().active_grid());
+      render.render(pty.screen().active_grid(), pty.screen().cursor_x(),
+                    pty.screen().cursor_y());
       sandpiper::ui::window.end_frame();
       needs_redraw = false;
     }

@@ -57,7 +57,8 @@ class Render {
   bool resize(uint16_t win_width, uint16_t win_height,
               const sandpiper::terminal::Screen& screen);
 
-  void render(const std::vector<sandpiper::terminal::Cell>& screen);
+  void render(const std::vector<sandpiper::terminal::Cell>& screen,
+              std::uint16_t x, std::uint16_t y);
   void render(const sandpiper::terminal::Screen& screen);
   void draw_line(float x1, float y1, float x2, float y2, uint32_t color,
                  float line_width = 1.0f);
@@ -69,7 +70,7 @@ class Render {
  private:
   void cleanup();
   void draw_char(const sandpiper::terminal::Cell& cell, uint16_t col,
-                 uint16_t row);
+                 uint16_t row, bool is_cursor_cell = false);
   const Glyph& get_glyph(char32_t c);
 
  private:

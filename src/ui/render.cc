@@ -204,7 +204,8 @@ void sandpiper::ui::Render::cleanup() {
 }
 
 void sandpiper::ui::Render::render(
-    const std::vector<sandpiper::terminal::Cell>& screen) {
+    const std::vector<sandpiper::terminal::Cell>& screen, uint16_t arg_x,
+    uint16_t arg_y) {
   if (cell_width_ == 0 || cell_height_ == 0) return;
   const uint16_t columns = static_cast<uint16_t>(
       std::min<uint32_t>(win_width_ / cell_width_, UINT16_MAX));
@@ -223,6 +224,14 @@ void sandpiper::ui::Render::render(
       }
     }
   }
+
+  if (arg_x < columns && arg_y < rows) {
+    const uint32_t cursor_index =
+        static_cast<uint32_t>(arg_y) * columns + arg_x;
+    if (cursor_index < screen.size()) {
+      this->draw_char(screen[cursor_index], arg_x, arg_y, true);
+    }
+  }
 }
 
 void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen) {
@@ -234,6 +243,15 @@ void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen) {
       const uint32_t index = static_cast<uint32_t>(y) * columns + x;
       if (index >= grid.size()) return;
       this->draw_char(grid[index], x, y);
+    }
+  }
+  if (screen.cursor_visible() && !grid.empty()) {
+    const uint32_t cursor_index =
+        static_cast<uint32_t>(screen.cursor_y()) * columns +
+        screen.cursor_x();
+    if (cursor_index < grid.size()) {
+      this->draw_char(grid[cursor_index], screen.cursor_x(),
+                      screen.cursor_y(), true);
     }
   }
 }
@@ -285,7 +303,8 @@ void sandpiper::ui::Render::draw_line(float x1, float y1, float x2, float y2,
 }
 
 void sandpiper::ui::Render::draw_char(const sandpiper::terminal::Cell& cell,
-                                      uint16_t col, uint16_t row) {
+                                      uint16_t col, uint16_t row,
+                                      bool is_cursor_cell) {
   glUseProgram(this->shader_);
 
   float L = 0.0f, R = static_cast<float>(this->win_width_);
@@ -314,7 +333,12 @@ void sandpiper::ui::Render::draw_char(const sandpiper::terminal::Cell& cell,
   float br = ((cell.bg >> 16) & 0xFF) / 255.0f;
   float bgr = ((cell.bg >> 8) & 0xFF) / 255.0f;
   float bb = (cell.bg & 0xFF) / 255.0f;
-  if (cell.bg != 0) {
+  if (is_cursor_cell) {
+    br = ((0xEE0000 >> 16) & 0xFF) / 255.0f;
+    bgr = ((0xEE0000 >> 8) & 0xFF) / 255.0f;
+    bb = (0xEE0000 & 0xFF) / 255.0f;
+  }
+  if (is_cursor_cell || cell.bg != 0) {
     glUniform3f(glGetUniformLocation(shader_, "uBgColor"), br, bgr, bb);
     glUniform1i(glGetUniformLocation(shader_, "uIsBackground"), 1);
 
