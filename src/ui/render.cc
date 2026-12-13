@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "terminal/screen.h"
+#include "ui/style.h"
 
 bool sandpiper::ui::Render::setup(const std::string& font_path,
                                   uint8_t font_size, uint16_t win_width,
@@ -46,6 +47,7 @@ bool sandpiper::ui::Render::setup(const std::string& font_path,
   int bbox_h = static_cast<int>(
       (face_->size->metrics.ascender - face_->size->metrics.descender) >> 6);
   cell_height_ = std::max({1, metrics_h, bbox_h});
+  cursor_height_ = static_cast<uint8_t>(cell_height_);
   ascender_ = static_cast<int>(face_->size->metrics.ascender >> 6);
 
   glViewport(0, 0, win_width, win_height);
@@ -247,11 +249,10 @@ void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen) {
   }
   if (screen.cursor_visible() && !grid.empty()) {
     const uint32_t cursor_index =
-        static_cast<uint32_t>(screen.cursor_y()) * columns +
-        screen.cursor_x();
+        static_cast<uint32_t>(screen.cursor_y()) * columns + screen.cursor_x();
     if (cursor_index < grid.size()) {
-      this->draw_char(grid[cursor_index], screen.cursor_x(),
-                      screen.cursor_y(), true);
+      this->draw_char(grid[cursor_index], screen.cursor_x(), screen.cursor_y(),
+                      true);
     }
   }
 }
@@ -333,12 +334,7 @@ void sandpiper::ui::Render::draw_char(const sandpiper::terminal::Cell& cell,
   float br = ((cell.bg >> 16) & 0xFF) / 255.0f;
   float bgr = ((cell.bg >> 8) & 0xFF) / 255.0f;
   float bb = (cell.bg & 0xFF) / 255.0f;
-  if (is_cursor_cell) {
-    br = ((0xEE0000 >> 16) & 0xFF) / 255.0f;
-    bgr = ((0xEE0000 >> 8) & 0xFF) / 255.0f;
-    bb = (0xEE0000 & 0xFF) / 255.0f;
-  }
-  if (is_cursor_cell || cell.bg != 0) {
+  if (cell.bg != 0) {
     glUniform3f(glGetUniformLocation(shader_, "uBgColor"), br, bgr, bb);
     glUniform1i(glGetUniformLocation(shader_, "uIsBackground"), 1);
 
@@ -359,13 +355,28 @@ void sandpiper::ui::Render::draw_char(const sandpiper::terminal::Cell& cell,
     glDrawArrays(GL_TRIANGLES, 0, 6);
   }
 
+  auto draw_cursor_line = [&]() {
+    if (!is_cursor_cell) return;
+    float left = static_cast<float>(col * cell_width_);
+    float top = static_cast<float>(row * cell_height_);
+    this->draw_line(left + 1.0f, top + 1.0f, left + 1.0f,
+                    top + cursor_height_ - 1.0f,
+                    sandpiper::ui::style::base_colour(
+                        sandpiper::ui::style::BaseColour::Cyan),
+                    cursor_width_);
+  };
+
   if (cell.c == U' ' || cell.c == 0 ||
       cell.has_flag(sandpiper::terminal::CellFlags::WIDE_CHAR_SPACER)) {
+    draw_cursor_line();
     return;
   }
 
   const Glyph& g = get_glyph(cell.c);
-  if (g.texture_id == 0) return;
+  if (g.texture_id == 0) {
+    draw_cursor_line();
+    return;
+  }
 
   float xpos = static_cast<float>(col * cell_width_ + g.bearing_x);
   float ypos = static_cast<float>(row * cell_height_ + ascender_ - g.bearing_y);
@@ -391,6 +402,7 @@ void sandpiper::ui::Render::draw_char(const sandpiper::terminal::Cell& cell,
   glBindBuffer(GL_ARRAY_BUFFER, vbo_);
   glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
   glDrawArrays(GL_TRIANGLES, 0, 6);
+  draw_cursor_line();
 }
 
 const sandpiper::ui::Glyph& sandpiper::ui::Render::get_glyph(char32_t cp) {
