@@ -5,6 +5,8 @@
 #include <utility>
 #include <vector>
 
+#include "support/logger/logger.h"
+
 namespace sandpiper::terminal {
 
 bool Screen::is_range(uint16_t w, uint16_t h) const {
@@ -33,6 +35,21 @@ void Screen::move_cursor_rel(int16_t dx, int16_t dy) {
 }
 
 void Screen::move_hol() { cursor_x_ = 0; }
+
+uint32_t Screen::line_start() const {
+  uint16_t cur_cursor_y = this->cursor_y_;
+  while (cur_cursor_y > 0) {
+    uint32_t row_start = calc_index(0, cur_cursor_y);
+    if (this->active_grid_[row_start].has_flag(
+            sandpiper::terminal::CellFlags::WRAP)) {
+      cur_cursor_y -= 1;
+    } else {
+      break;
+    }
+  }
+
+  return calc_index(0, cur_cursor_y);
+}
 
 void Screen::backspace() {
   if (cursor_x_ > 0) {

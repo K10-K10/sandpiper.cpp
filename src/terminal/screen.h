@@ -8,6 +8,8 @@
 #include <utility>
 #include <vector>
 
+#include "support/logger/logger.h"
+
 namespace sandpiper::terminal {
 
 enum class CellFlags : uint16_t {
@@ -106,6 +108,7 @@ class Screen {
   bool is_range(uint16_t w, uint16_t h) const;
   int insert_cell(std::vector<Cell>& grid, uint16_t x, uint16_t y, Cell c);
   uint32_t calc_index(uint16_t x, uint16_t y) const;
+  uint32_t line_start() const;
   bool end_of_line(uint16_t x) const;
 
  private:
