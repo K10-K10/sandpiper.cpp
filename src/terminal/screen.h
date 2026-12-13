@@ -62,6 +62,8 @@ class Screen {
       : width_(std::max<uint16_t>(1, width)),
         height_(std::max<uint16_t>(1, height)) {
     active_grid_.resize(static_cast<size_t>(width_) * height_, Cell());
+    sandpiper::support::log.debug << "Screen Initalized. Width: " << width
+                                  << " height: " << height << std::endl;
   }
   ~Screen() = default;
 

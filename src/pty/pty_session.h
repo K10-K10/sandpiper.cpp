@@ -10,6 +10,7 @@
 #include <string_view>
 #include <vector>
 
+#include "support/logger/logger.h"
 #include "terminal/parser.h"
 #include "terminal/screen.h"
 
@@ -17,7 +18,10 @@ namespace sandpiper::pty {
 class pty {
  public:
   pty(std::uint16_t cols, std::uint16_t rows)
-      : screen_(cols, rows), parser_(this->screen_) {}
+      : screen_(cols, rows), parser_(this->screen_) {
+    sandpiper::support::log.debug << "Pty initalized. Col: " << cols
+                                  << " Rows: " << rows << std::endl;
+  }
   ~pty() { close(); }
   int open(const char* shell = nullptr);
   pid_t close();
