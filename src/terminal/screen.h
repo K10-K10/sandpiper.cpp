@@ -105,6 +105,8 @@ class Screen {
   void scroll_up(uint16_t lines = 1);
   void scroll_down(uint16_t lines = 1);
 
+  void dump_debug_json(const std::string& path) const;
+
  private:
   bool is_range(uint16_t w, uint16_t h) const;
   int insert_cell(std::vector<Cell>& grid, uint16_t x, uint16_t y, Cell c);

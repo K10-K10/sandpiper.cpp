@@ -2,6 +2,9 @@
 #include "terminal/screen.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <fstream>
+#include <iomanip>
 #include <utility>
 #include <vector>
 
@@ -193,6 +196,33 @@ void Screen::resize(uint16_t width, uint16_t height) {
   height_ = new_h;
   active_grid_ = std::move(new_grid);
   move_cursor(cursor_x_, cursor_y_);
+}
+
+void Screen::dump_debug_json(const std::string& path) const {
+  std::string tmp_path = path + ".tmp";
+  std::ofstream out(tmp_path, std::ios::trunc);
+  if (!out) return;
+
+  out << "{\n"
+      << "  \"width\": " << width_ << ",\n"
+      << "  \"height\": " << height_ << ",\n"
+      << "  \"cursor_x\": " << cursor_x_ << ",\n"
+      << "  \"cursor_y\": " << cursor_y_ << ",\n"
+      << "  \"cells\": [\n";
+
+  const size_t total = active_grid_.size();
+  for (size_t i = 0; i < total; ++i) {
+    const auto& cell = active_grid_[i];
+    out << "    {\"c\":" << static_cast<uint32_t>(cell.c)
+        << ",\"fg\":" << cell.fg << ",\"bg\":" << cell.bg
+        << ",\"flags\":" << cell.flags << "}";
+    if (i + 1 < total) out << ",";
+    out << "\n";
+  }
+
+  out << "  ]\n}\n";
+  out.close();
+  std::rename(tmp_path.c_str(), path.c_str());
 }
 
 }  // namespace sandpiper::terminal

@@ -145,6 +145,9 @@ int main() {
       sandpiper::ui::window.begin_frame();
       render.render(pty.screen().active_grid(), pty.screen().cursor_x(),
                     pty.screen().cursor_y());
+#ifdef ENABLE_DEBUG
+      pty.screen().dump_debug_json("/dev/shm/sandpiper_debug.json");
+#endif
       sandpiper::ui::window.end_frame();
       needs_redraw = false;
     }
