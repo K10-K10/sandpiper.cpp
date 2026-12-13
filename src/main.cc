@@ -122,14 +122,31 @@ int main() {
 
   sandpiper::pty::pty pty(cols, rows);
   pty.open();
+  glfwSwapInterval(1);
   setup_input_callbacks(sandpiper::ui::window.window(), &pty);
   sandpiper::support::log.debug << "window open. size(1000, 1000) col:" << cols
                                 << " rows:" << rows << std::endl;
+  bool needs_redraw = true;
+  glfwSetWindowRefreshCallback(sandpiper::ui::window.window(),
+                               [](GLFWwindow* w) {});
+
   while (sandpiper::ui::window.running()) {
-    sandpiper::ui::window.begin_frame();
-    render.render(pty.screen().active_grid());
-    sandpiper::ui::window.end_frame();
-    if (!pty.poll_once()) break;
+    glfwWaitEventsTimeout(0.016);
+
+    bool has_data = false;
+    if (!pty.poll_once(has_data)) {
+      break;
+    }
+    if (has_data) {
+      needs_redraw = true;
+    }
+
+    if (needs_redraw) {
+      sandpiper::ui::window.begin_frame();
+      render.render(pty.screen().active_grid());
+      sandpiper::ui::window.end_frame();
+      needs_redraw = false;
+    }
   }
   pty.close();
   sandpiper::ui::window.close_window();

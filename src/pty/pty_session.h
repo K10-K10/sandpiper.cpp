@@ -29,7 +29,7 @@ class pty {
 
   sandpiper::terminal::Screen& screen() { return this->screen_; }
 
-  bool poll_once();
+  bool poll_once(bool& has_data);
   void write_input(const char* data, size_t len);
   void write_input(std::string_view sv);
 
