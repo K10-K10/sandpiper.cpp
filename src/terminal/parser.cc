@@ -9,11 +9,11 @@
 #include <string_view>
 #include <vector>
 
+#include "pty/pty_session.h"
 #include "support/logger/logger.h"
 #include "terminal/screen.h"
 #include "ui/style.h"
 #include "ui/window.h"
-#include "pty/pty_session.h"
 
 namespace sandpiper::terminal::parser_regex {}
 
@@ -307,7 +307,7 @@ void sandpiper::terminal::Parser::handle_CSI(
       // Style END
 
       // Call-back BEGIN
-    case 'c':{
+    case 'c': {
       this->parent_.write_input("\x1b[?62;c");
       break;
     }

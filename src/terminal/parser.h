@@ -14,7 +14,7 @@
 #include "ui/style.h"
 
 namespace sandpiper::pty {
-  class pty;
+class pty;
 }
 namespace sandpiper::terminal {
 namespace parser {
@@ -23,7 +23,9 @@ enum class State { NORMAL, ESC, CSI, OSC, APC };
 
 class Parser {
  public:
-  explicit Parser(sandpiper::terminal::Screen& screen, sandpiper::pty::pty& parent) : screen_(screen), parent_(parent) {}
+  explicit Parser(sandpiper::terminal::Screen& screen,
+                  sandpiper::pty::pty& parent)
+      : screen_(screen), parent_(parent) {}
   void feed(const std::string_view& ptr);
 
  private:
