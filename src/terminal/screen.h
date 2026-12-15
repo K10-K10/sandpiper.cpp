@@ -107,6 +107,9 @@ class Screen {
 
   void dump_debug_json(const std::string& path) const;
 
+  void backup();
+  void recover();
+
  private:
   bool is_range(uint16_t w, uint16_t h) const;
   int insert_cell(std::vector<Cell>& grid, uint16_t x, uint16_t y, Cell c);
@@ -116,10 +119,18 @@ class Screen {
 
  private:
   uint16_t width_, height_;
+
+  bool is_alt_screen = false;
   uint16_t cursor_x_ = 0, cursor_y_ = 0;
   bool cursor_visible_ = true;
   std::vector<Cell> active_grid_;
   std::deque<Row> scrollback_rows_;
+
+  uint16_t save_cursor_x_ = 0, save_cursor_y_ = 0;
+  bool save_cursor_visible_ = true;
+  std::vector<Cell> save_active_grid_;
+  std::deque<Row> save_scrollback_rows_;
+
   uint16_t max_scrollback_ = 10000;
 };
 

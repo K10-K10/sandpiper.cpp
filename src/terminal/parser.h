@@ -37,6 +37,7 @@ class Parser {
   parser::State current_state_ = parser::State::NORMAL;
   std::uint16_t current_value_ = 0;
   bool has_current_value_ = false;
+  bool is_private_ = false;
   uint32_t current_bg =
       sandpiper::ui::style::default_bg;  // continue previous #RRGGBB
   uint32_t current_fg =

@@ -107,12 +107,15 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
         } else if (ch == ';') {
           values.push_back(current_value_);
           current_value_ = 0;
+        } else if (ch == '?') {
+          this->is_private_ = true;
         } else if (ch >= 0x40 && ch <= 0x7E) {
           values.push_back(current_value_);
           this->handle_CSI(ch, values);
           current_state_ = sandpiper::terminal::parser::State::NORMAL;
           current_value_ = 0;
           values.clear();
+          this->is_private_ = false;
         }
         break;
       case sandpiper::terminal::parser::State::OSC:
@@ -311,6 +314,50 @@ void sandpiper::terminal::Parser::handle_CSI(
       this->parent_.write_input("\x1b[?62;c");
       break;
     }
+
+    case 'h': {
+      if (this->is_private_) {
+        if (values.empty()) {
+          sandpiper::support::log.warning
+              << "Parser: 'h' private values is empty." << std::endl;
+          break;
+        }
+        for (const auto mode : values) {
+          if (mode == 1049) {
+            sandpiper::support::log.debug << "Enter Alternative screen."
+                                          << std::endl;
+            this->screen_.backup();
+            this->screen_.clear_screen(2);
+            this->screen_.move_cursor(0, 0);
+          } else if (mode == 1047 || mode == 47) {
+            this->screen_.backup();
+          } else if (mode == 25) {
+            this->screen_.set_cursor_visible(true);
+          }
+        }
+      }
+      break;
+    }
+    case 'l': {
+      if (this->is_private_) {
+        if (values.empty()) {
+          sandpiper::support::log.warning
+              << "Parser: 'l' private values is empty." << std::endl;
+          break;
+        }
+        for (const auto mode : values) {
+          if (mode == 1049 || mode == 1047 || mode == 47) {
+            sandpiper::support::log.debug << "Exit Alternative screen."
+                                          << std::endl;
+            this->screen_.recover();
+          } else if (mode == 25) {
+            this->screen_.set_cursor_visible(false);
+          }
+        }
+      }
+      break;
+    }
+
       // Call-back END
 
     default:
