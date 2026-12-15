@@ -13,6 +13,9 @@
 #include "terminal/screen.h"
 #include "ui/style.h"
 
+namespace sandpiper::pty {
+  class pty;
+}
 namespace sandpiper::terminal {
 namespace parser {
 enum class State { NORMAL, ESC, CSI, OSC, APC };
@@ -20,7 +23,7 @@ enum class State { NORMAL, ESC, CSI, OSC, APC };
 
 class Parser {
  public:
-  explicit Parser(sandpiper::terminal::Screen& screen) : screen_(screen) {}
+  explicit Parser(sandpiper::terminal::Screen& screen, sandpiper::pty::pty& parent) : screen_(screen), parent_(parent) {}
   void feed(const std::string_view& ptr);
 
  private:
@@ -38,6 +41,7 @@ class Parser {
       sandpiper::ui::style::default_fg;  // continue previous #RRGGBB
   uint16_t current_flag = 0;
   sandpiper::terminal::Screen& screen_;
+  sandpiper::pty::pty& parent_;
 };
 
 }  // namespace sandpiper::terminal

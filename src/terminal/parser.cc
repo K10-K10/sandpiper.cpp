@@ -13,6 +13,7 @@
 #include "terminal/screen.h"
 #include "ui/style.h"
 #include "ui/window.h"
+#include "pty/pty_session.h"
 
 namespace sandpiper::terminal::parser_regex {}
 
@@ -239,8 +240,8 @@ void sandpiper::terminal::Parser::handle_CSI(
       std::size_t index = 0;
       while (index < values.size()) {
         if (values[index] == 0) {
-          this->current_bg = 0;
-          this->current_fg = 0;
+          this->current_bg = sandpiper::ui::style::default_bg;
+          this->current_fg = sandpiper::ui::style::default_fg;
           this->current_flag = 0;
         } else if (values[index] == 1) {
           this->current_flag |= sandpiper::terminal::CellFlags::BOLD;
@@ -304,6 +305,13 @@ void sandpiper::terminal::Parser::handle_CSI(
       break;
     }
       // Style END
+
+      // Call-back BEGIN
+    case 'c':{
+      this->parent_.write_input("\x1b[?62;c");
+      break;
+    }
+      // Call-back END
 
     default:
       support::log.warning << "Unsupported CSI command:" << command

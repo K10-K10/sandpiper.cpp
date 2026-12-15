@@ -12,4 +12,4 @@ target_include_directories(terminal PUBLIC
 )
 
 target_link_libraries(terminal PRIVATE support)
-target_link_libraries(terminal PRIVATE ui)
+target_link_libraries(terminal PRIVATE ui pty)
