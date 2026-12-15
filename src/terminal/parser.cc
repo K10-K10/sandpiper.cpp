@@ -215,7 +215,7 @@ void sandpiper::terminal::Parser::handle_CSI(
       } else if (values[0] == 2) {
         this->screen_.clear_screen(2);
       } else {
-        support::log.warning << "Parser: syntax error. 'J' args:" << values[0]
+        support::log.warning << "Parser: syntax error. 'J' arg[0]:" << values[0]
                              << std::endl;
         break;
       }
@@ -229,7 +229,7 @@ void sandpiper::terminal::Parser::handle_CSI(
       } else if (values[0] == 2) {
         this->screen_.clear_line(2);
       } else {
-        support::log.warning << "Parser: syntax error. 'K' args:" << values[0]
+        support::log.warning << "Parser: syntax error. 'K' arg[0]:" << values[0]
                              << std::endl;
       }
       break;
@@ -298,7 +298,7 @@ void sandpiper::terminal::Parser::handle_CSI(
         } else {
           support::log.warning
               << "Parser: syntax error. 'm' size:" << values.size()
-              << " args:" << values[index] << std::endl;
+              << " arg[0]:" << values[index] << std::endl;
         }
         ++index;
       }
