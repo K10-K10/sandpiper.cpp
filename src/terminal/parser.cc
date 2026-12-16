@@ -310,10 +310,10 @@ void sandpiper::terminal::Parser::handle_CSI(
       // Style END
 
       // Call-back BEGIN
-    case 'c': {
-      this->parent_.write_input("\x1b[?62;c");
-      break;
-    }
+    // case 'c': {
+    //   this->parent_.write_input("\x1b[?62;c");
+    //   break;
+    // }
 
     case 'h': {
       if (this->is_private_) {
@@ -358,6 +358,46 @@ void sandpiper::terminal::Parser::handle_CSI(
       break;
     }
 
+    case 't':{
+      if (values.empty()) break;
+      if (values[0] == 18){
+        std::string res = "\x1b[8;" + std::to_string(this->screen_.height()) + ";" +
+                      std::to_string(this->screen_.width()) + "t";
+        this->parent_.write_input(res);
+      }if (values[0] == 14){
+        uint32_t height_px = this->screen_.height() * 16;
+        uint32_t width_px = this->screen_.width() * 8;
+        std::string res = "\x1b[4;" + std::to_string(height_px) + ";" +
+                          std::to_string(width_px) + "t";
+        this->parent_.write_input(res.data(), res.size());
+      }
+      break;
+    }
+    // handle_CSI 内
+    case 'c': {
+      if (this->is_private_) break;
+      if (false) {  // '>' マーカー付き (\x1b[>c)
+        std::string res = "\x1b[>0;115;0c";
+        this->parent_.write_input(res.data(), res.size());
+      } else {                    // 通常の DA1 (\x1b[c)
+        std::string res = "\x1b[?62;c";
+        this->parent_.write_input(res.data(), res.size());
+      }
+      break;
+    }
+    case 'n': {
+      if (!this->is_private_ && !values.empty()) {
+        if (values[0] == 6) {
+          std::string res = "\x1b[" + std::to_string(this->screen_.cursor_y() + 1) +
+                            ";" + std::to_string(this->screen_.cursor_x() + 1) + "R";
+          this->parent_.write_input(res.data(), res.size());
+        } else if (values[0] == 5) {
+          std::string res = "\x1b[0n";
+          this->parent_.write_input(res.data(), res.size());
+        }
+      }
+      break;
+    }
       // Call-back END
 
     default:
