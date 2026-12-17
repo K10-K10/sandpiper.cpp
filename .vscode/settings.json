@@ -8,10 +8,11 @@
     "editor.tabSize": 2
   },
   "[cpp]": {
-    "editor.defaultFormatter": "xaver.clang-format",
+    "editor.defaultFormatter": "ms-vscode.cpptools",
     "editor.detectIndentation": false,
     "editor.formatOnSave": true,
     "editor.insertSpaces": true,
     "editor.tabSize": 2
-  }
+  },
+  "cmake.sourceDirectory": "/home/keito/projects/C++/sandpiper.cpp"
 }
