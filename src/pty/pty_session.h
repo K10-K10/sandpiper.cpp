@@ -18,7 +18,10 @@ namespace sandpiper::pty {
 class pty {
  public:
   pty(std::uint16_t cols, std::uint16_t rows)
-      : screen_(cols, rows), parser_(this->screen_, *this) {
+      : slave_pid(-1),
+        master_fd(-1),
+        screen_(cols, rows),
+        parser_(this->screen_, *this) {
     sandpiper::support::log.debug << "Pty initalized. Col: " << cols
                                   << " Rows: " << rows << std::endl;
   }

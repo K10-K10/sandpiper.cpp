@@ -21,6 +21,11 @@ int pty::open(const char* shell) {
   // Set slave_pid and master_fd
   // Return: master_fd (error -1)
   pid_t pid = ::forkpty(&master_fd, nullptr, nullptr, nullptr);
+  if (pid < 0) {
+    master_fd = -1;
+    slave_pid = -1;
+    return -1;
+  }
   if (pid == 0) {
     const char* shell_ = shell;
     if (shell_ == nullptr) {
@@ -48,6 +53,7 @@ int pty::open(const char* shell) {
 
 bool pty::poll_once(bool& has_data) {
   has_data = false;
+  if (master_fd < 0) return false;
   struct pollfd pfd{};
   pfd.fd = master_fd;
   pfd.events = POLLIN;
@@ -83,10 +89,19 @@ int pty::close() {
   // Close master
   // Kill slave and wait complete close
   // Return: close status
-  kill(slave_pid, SIGHUP);
-  ::close(master_fd);
+  if (slave_pid < 0 && master_fd < 0) return 0;
+  if (slave_pid >= 0) kill(slave_pid, SIGHUP);
+  if (master_fd >= 0) {
+    ::close(master_fd);
+    master_fd = -1;
+  }
   int status;
-  waitpid(slave_pid, &status, 0);
+  if (slave_pid >= 0) {
+    waitpid(slave_pid, &status, 0);
+    slave_pid = -1;
+  } else {
+    status = 0;
+  }
   return status;
 }
 
