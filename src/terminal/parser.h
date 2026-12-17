@@ -7,6 +7,7 @@
 #define SRC_TERMINAL_PARSER_H_
 
 #include <cstdint>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -38,6 +39,12 @@ class Parser {
   std::uint16_t current_value_ = 0;
   bool has_current_value_ = false;
   bool is_private_ = false;
+  std::vector<std::uint16_t> values_;
+  unsigned char osc_option_ = '\0';
+  std::string osc_payload_;
+  bool osc_escaped_ = false;
+  std::uint32_t utf8_codepoint_ = 0;
+  unsigned int utf8_remaining_ = 0;
   uint32_t current_bg =
       sandpiper::ui::style::default_bg;  // continue previous #RRGGBB
   uint32_t current_fg =

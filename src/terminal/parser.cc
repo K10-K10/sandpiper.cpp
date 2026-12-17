@@ -17,10 +17,6 @@
 
 namespace sandpiper::terminal::parser_regex {}
 
-std::vector<uint16_t> values;
-std::string buff_;
-unsigned char osc_option = '\0';
-
 std::string escape_raw_bytes(std::string_view sv) {
   // for debug.
   std::string out;
@@ -67,6 +63,32 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
   sandpiper::support::log.debug << "Feeded string: " << escape_raw_bytes(ptr)
                                 << std::endl;
   for (unsigned char ch : ptr) {
+    if (this->utf8_remaining_ > 0 &&
+        this->current_state_ == sandpiper::terminal::parser::State::NORMAL) {
+      if ((ch & 0xC0) == 0x80) {
+        this->utf8_codepoint_ =
+            (this->utf8_codepoint_ << 6) | (ch & 0x3F);
+        --this->utf8_remaining_;
+        if (this->utf8_remaining_ == 0) {
+          sandpiper::terminal::Cell c{
+              this->utf8_codepoint_, this->current_bg, this->current_fg,
+              this->current_flag};
+          screen_.put_char(c);
+          this->utf8_codepoint_ = 0;
+        }
+        continue;
+      }
+
+      sandpiper::terminal::Cell c{
+          U'\xFFFD', this->current_bg, this->current_fg, this->current_flag};
+      screen_.put_char(c);
+      this->utf8_remaining_ = 0;
+      this->utf8_codepoint_ = 0;
+      if ((ch & 0xC0) == 0x80) {
+        continue;
+      }
+    }
+
     switch (this->current_state_) {
       case sandpiper::terminal::parser::State::NORMAL:
         if (ch == '\r') {
@@ -78,9 +100,25 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
         } else if (ch == '\x1B') {
           current_state_ = sandpiper::terminal::parser::State::ESC;
         } else if (ch >= 0x20) {
-          sandpiper::terminal::Cell c{ch, this->current_bg, this->current_fg,
-                                      this->current_flag};
-          screen_.put_char(c);
+          if ((ch & 0x80) == 0) {
+            sandpiper::terminal::Cell c{
+                ch, this->current_bg, this->current_fg, this->current_flag};
+            screen_.put_char(c);
+          } else if ((ch & 0xE0) == 0xC0) {
+            this->utf8_codepoint_ = ch & 0x1F;
+            this->utf8_remaining_ = 1;
+          } else if ((ch & 0xF0) == 0xE0) {
+            this->utf8_codepoint_ = ch & 0x0F;
+            this->utf8_remaining_ = 2;
+          } else if ((ch & 0xF8) == 0xF0) {
+            this->utf8_codepoint_ = ch & 0x07;
+            this->utf8_remaining_ = 3;
+          } else {
+            sandpiper::terminal::Cell c{
+                U'\xFFFD', this->current_bg, this->current_fg,
+                this->current_flag};
+            screen_.put_char(c);
+          }
         }
         break;
       case sandpiper::terminal::parser::State::ESC:
@@ -88,52 +126,72 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
           current_state_ = sandpiper::terminal::parser::State::CSI;
           current_value_ = 0;
           has_current_value_ = false;
-          values.clear();
-          values = {};
+          values_.clear();
         } else if (ch == ']') {
           current_state_ = sandpiper::terminal::parser::State::OSC;
+          osc_option_ = '\0';
+          osc_payload_.clear();
+          osc_escaped_ = false;
         } else {
           current_state_ = sandpiper::terminal::parser::State::NORMAL;
         }
         break;
       case sandpiper::terminal::parser::State::CSI:
-        if (ch >= '0' && ch <= '9') {
+        if (ch == '\x1b') {
+          current_state_ = sandpiper::terminal::parser::State::ESC;
+          current_value_ = 0;
+          values_.clear();
+          this->is_private_ = false;
+        } else if (ch >= '0' && ch <= '9') {
           const std::uint16_t digit = ch - '0';
           if (current_value_ <= (UINT16_MAX - digit) / 10) {
             current_value_ = current_value_ * 10 + digit;
           } else {
             current_value_ = UINT16_MAX;
           }
-        } else if (ch == ';') {
-          values.push_back(current_value_);
+        } else if (ch == ';' || ch == ':') {
+          values_.push_back(current_value_);
           current_value_ = 0;
         } else if (ch == '?') {
           this->is_private_ = true;
         } else if (ch >= 0x40 && ch <= 0x7E) {
-          values.push_back(current_value_);
-          this->handle_CSI(ch, values);
+          values_.push_back(current_value_);
+          this->handle_CSI(ch, values_);
           current_state_ = sandpiper::terminal::parser::State::NORMAL;
           current_value_ = 0;
-          values.clear();
+          values_.clear();
           this->is_private_ = false;
         }
         break;
       case sandpiper::terminal::parser::State::OSC:
-        static bool block = false;
-        if (ch == '\x07' || ch == '\x1b') {
-          this->handle_OSC(osc_option, buff_);
-          osc_option = '\0';
-          buff_.clear();
+        if (ch == '\x07' || ch == '\x9c') {
+          this->handle_OSC(osc_option_, osc_payload_);
+          osc_option_ = '\0';
+          osc_payload_.clear();
+          osc_escaped_ = false;
           current_state_ = sandpiper::terminal::parser::State::NORMAL;
-        } else if (osc_option == '\0') {
-          osc_option = ch;
-          block = true;
-        } else {
-          if (!block) {
-            buff_ += ch;
+        } else if (ch == '\x1b') {
+          osc_escaped_ = true;
+        } else if (osc_escaped_) {
+          if (ch == '\\') {
+            this->handle_OSC(osc_option_, osc_payload_);
+            osc_option_ = '\0';
+            osc_payload_.clear();
+            osc_escaped_ = false;
+            current_state_ = sandpiper::terminal::parser::State::NORMAL;
           } else {
-            block = false;
+            osc_payload_.push_back('\x1b');
+            osc_escaped_ = false;
+            osc_payload_.push_back(static_cast<char>(ch));
           }
+        } else if (osc_option_ == '\0' && ch == ';') {
+          osc_option_ = '\0';
+        } else if (osc_option_ == '\0') {
+          osc_option_ = ch;
+        } else if (osc_payload_.empty() && ch == ';') {
+          // The OSC payload starts after the command and separator.
+        } else {
+          osc_payload_.push_back(static_cast<char>(ch));
         }
         break;
       default:
@@ -260,14 +318,13 @@ void sandpiper::terminal::Parser::handle_CSI(
           this->current_flag |= sandpiper::terminal::CellFlags::FAST_BLINK;
         } else if (values[index] == 7) {
           this->current_flag |= sandpiper::terminal::CellFlags::REVERSE;
-        } else if (values[index] == 8) {
-          this->current_flag |= sandpiper::terminal::CellFlags::STRIKETHROUGH;
         } else if (values[index] == 9) {
-          this->current_flag |= sandpiper::terminal::CellFlags::WRAP;
+          this->current_flag |= sandpiper::terminal::CellFlags::STRIKETHROUGH;
         } else if (values[index] == 21) {
           this->current_flag &= ~sandpiper::terminal::CellFlags::BOLD;
         } else if (values[index] == 22) {
           this->current_flag &= ~sandpiper::terminal::CellFlags::FAINT;
+          this->current_flag &= ~sandpiper::terminal::CellFlags::BOLD;
         } else if (values[index] == 23) {
           this->current_flag &= ~sandpiper::terminal::CellFlags::ITALIC;
         } else if (values[index] == 24) {
@@ -279,9 +336,9 @@ void sandpiper::terminal::Parser::handle_CSI(
         } else if (values[index] == 27) {
           this->current_flag &= ~sandpiper::terminal::CellFlags::REVERSE;
         } else if (values[index] == 28) {
-          this->current_flag &= ~sandpiper::terminal::CellFlags::STRIKETHROUGH;
+          // 28: no conceal flag is currently represented.
         } else if (values[index] == 29) {
-          this->current_flag &= ~sandpiper::terminal::CellFlags::WRAP;
+          this->current_flag &= ~sandpiper::terminal::CellFlags::STRIKETHROUGH;
         } else if (30 <= values[index] && values[index] <= 37) {
           this->current_fg =
               sandpiper::ui::style::user_base_colour.at(values[index] - 30);
@@ -291,10 +348,10 @@ void sandpiper::terminal::Parser::handle_CSI(
         } else if (values[index] == 39) {
           this->current_fg = sandpiper::ui::style::default_fg;
         } else if (40 <= values[index] && values[index] <= 47) {
-          this->current_fg =
+          this->current_bg =
               sandpiper::ui::style::user_base_colour.at(values[index] - 40);
         } else if (100 <= values[index] && values[index] <= 107) {
-          this->current_fg =
+          this->current_bg =
               sandpiper::ui::style::user_base_colour.at(values[index] - 100);
         } else if (values[index] == 49) {
           this->current_bg = sandpiper::ui::style::default_bg;
