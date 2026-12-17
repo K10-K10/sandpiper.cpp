@@ -17,6 +17,9 @@ void sandpiper::support::Logger::commit(sandpiper::support::logger::type type,
   auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                 std::chrono::system_clock::now().time_since_epoch())
                 .count();
+  std::time_t seconds = ms / 1000;
+  int remainder_ms = ms % 1000;
+  std::tm* tm_info = std::localtime(&seconds);
   std::string type_name, name;
   if (type == sandpiper::support::logger::type::debug) {
     type_name = "\e[32mDBUG\e[0m";
@@ -32,12 +35,14 @@ void sandpiper::support::Logger::commit(sandpiper::support::logger::type type,
     name = "ERRO";
   }
   if (this->is_activate_print_) {
-    std::cout << "[" << ms << "]" << " [" << type_name << "] " << msg
-              << std::endl;
+    std::cout << "[" << std::put_time(tm_info, "%Y-%m-%d %H:%M:%S") << '.'
+              << std::setfill('0') << std::setw(3) << remainder_ms << "]"
+              << " [" << type_name << "] " << msg << std::endl;
   }
   if (this->is_activate_file_) {
     if (this->ofs_.is_open()) {
-      this->ofs_ << "[" << ms << "]"
+      this->ofs_ << "[" << std::put_time(tm_info, "%Y-%m-%d %H:%M:%S") << '.'
+                 << std::setfill('0') << std::setw(3) << remainder_ms << "]"
                  << " [" << name << "] " << msg << std::endl;
     }
   }
