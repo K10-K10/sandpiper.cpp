@@ -3,6 +3,7 @@
 #include <poll.h>
 #include <pty.h>
 #include <pty/pty_session.h>
+#include <sys/ioctl.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -133,6 +134,16 @@ void sandpiper::pty::pty::write_input(const char* data, size_t len) {
 }
 void sandpiper::pty::pty::write_input(std::string_view sv) {
   write_input(sv.data(), sv.size());
+}
+
+void sandpiper::pty::pty::resize(uint16_t cols, uint16_t rows) {
+  this->screen_.resize(cols, rows);
+  if (master_fd >= 0) {
+    struct winsize ws{};
+    ws.ws_col = cols;
+    ws.ws_row = rows;
+    ioctl(master_fd, TIOCSWINSZ, &ws);
+  }
 }
 
 }  // namespace sandpiper::pty

@@ -37,6 +37,8 @@ class pty {
   void write_input(const char* data, size_t len);
   void write_input(std::string_view sv);
 
+  void resize(uint16_t cols, uint16_t rows);
+
  private:
   std::vector<pollfd> fds;
   pollfd stdin_pollfd;

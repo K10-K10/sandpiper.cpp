@@ -16,6 +16,12 @@ constexpr const char* FONT_PATH =
 
 namespace {
 
+struct AppContext {
+  sandpiper::ui::Render* render;
+  sandpiper::pty::pty* pty;
+  bool needs_redraw = true;
+};
+
 std::string codepoint_to_utf8(unsigned int cp) {
   std::string out;
   if (cp <= 0x7F) {
@@ -36,13 +42,11 @@ std::string codepoint_to_utf8(unsigned int cp) {
   return out;
 }
 
-void setup_input_callbacks(GLFWwindow* win, sandpiper::pty::pty* pty_ptr) {
-  glfwSetWindowUserPointer(win, pty_ptr);
-
+void setup_input_callbacks(GLFWwindow* win) {
   glfwSetCharCallback(win, [](GLFWwindow* w, unsigned int codepoint) {
-    auto* p = static_cast<sandpiper::pty::pty*>(glfwGetWindowUserPointer(w));
-    if (!p) return;
-    p->write_input(codepoint_to_utf8(codepoint));
+    auto* context = static_cast<AppContext*>(glfwGetWindowUserPointer(w));
+    if (!context || !context->pty) return;
+    context->pty->write_input(codepoint_to_utf8(codepoint));
   });
 
   glfwSetKeyCallback(win, [](GLFWwindow* w, int key, int scancode, int action,
@@ -50,8 +54,9 @@ void setup_input_callbacks(GLFWwindow* win, sandpiper::pty::pty* pty_ptr) {
     (void)scancode;
     if (action != GLFW_PRESS && action != GLFW_REPEAT) return;
 
-    auto* p = static_cast<sandpiper::pty::pty*>(glfwGetWindowUserPointer(w));
-    if (!p) return;
+    auto* context = static_cast<AppContext*>(glfwGetWindowUserPointer(w));
+    if (!context || !context->pty) return;
+    auto* p = context->pty;
 
     if ((mods & GLFW_MOD_CONTROL) && key >= GLFW_KEY_A && key <= GLFW_KEY_Z) {
       char ctrl_char = static_cast<char>(key - GLFW_KEY_A + 1);
@@ -115,20 +120,52 @@ int main() {
   sandpiper::support::log.info << "start" << std::endl;
   sandpiper::ui::Render render;
   sandpiper::ui::window.open_window();
-  render.setup(FONT_PATH, 16, 1000, 1000);
+  int fb_width = 0, fb_height = 0;
+  glfwGetFramebufferSize(sandpiper::ui::window.window(), &fb_width, &fb_height);
+  render.setup(FONT_PATH, 16, fb_width, fb_height);
 
-  uint16_t cols = 1000 / render.cell_width();
-  uint16_t rows = 1000 / render.cell_height();
+  uint16_t cols = std::max(1, fb_width / static_cast<int>(render.cell_width()));
+  uint16_t rows =
+      std::max(1, fb_height / static_cast<int>(render.cell_height()));
 
   sandpiper::pty::pty pty(cols, rows);
   pty.open();
   glfwSwapInterval(1);
-  setup_input_callbacks(sandpiper::ui::window.window(), &pty);
-  sandpiper::support::log.debug << "window open. size(1000, 1000) col:" << cols
+  setup_input_callbacks(sandpiper::ui::window.window());
+
+  AppContext ctx{&render, &pty, true};
+  glfwSetWindowUserPointer(sandpiper::ui::window.window(), &ctx);
+
+  glfwSetFramebufferSizeCallback(
+      sandpiper::ui::window.window(), [](GLFWwindow* w, int width, int height) {
+        if (width <= 0 || height <= 0) return;
+
+        auto* c = static_cast<AppContext*>(glfwGetWindowUserPointer(w));
+        if (!c) return;
+
+        if (c->render->resize(static_cast<uint16_t>(width),
+                              static_cast<uint16_t>(height),
+                              c->pty->screen())) {
+          uint16_t new_cols = static_cast<uint16_t>(
+              std::max(1, width / static_cast<int>(c->render->cell_width())));
+          uint16_t new_rows = static_cast<uint16_t>(
+              std::max(1, height / static_cast<int>(c->render->cell_height())));
+          c->pty->resize(new_cols, new_rows);
+        }
+
+        c->needs_redraw = true;
+      });
+
+  glfwSetWindowRefreshCallback(
+      sandpiper::ui::window.window(), [](GLFWwindow* w) {
+        if (auto* c = static_cast<AppContext*>(glfwGetWindowUserPointer(w))) {
+          c->needs_redraw = true;
+        }
+      });
+
+  sandpiper::support::log.debug << "window open. size(" << fb_width << ", "
+                                << fb_height << ") col:" << cols
                                 << " rows:" << rows << std::endl;
-  bool needs_redraw = true;
-  glfwSetWindowRefreshCallback(sandpiper::ui::window.window(),
-                               [](GLFWwindow* w) {});
 
   while (sandpiper::ui::window.running()) {
     glfwWaitEventsTimeout(0.016);
@@ -138,10 +175,10 @@ int main() {
       break;
     }
     if (has_data) {
-      needs_redraw = true;
+      ctx.needs_redraw = true;
     }
 
-    if (needs_redraw) {
+    if (ctx.needs_redraw) {
       sandpiper::ui::window.begin_frame();
       render.render(pty.screen().active_grid(), pty.screen().cursor_x(),
                     pty.screen().cursor_y());
@@ -149,7 +186,7 @@ int main() {
       pty.screen().dump_debug_json("/dev/shm/sandpiper_debug.json");
 #endif
       sandpiper::ui::window.end_frame();
-      needs_redraw = false;
+      ctx.needs_redraw = false;
     }
   }
   pty.close();

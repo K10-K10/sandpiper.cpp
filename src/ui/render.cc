@@ -173,6 +173,23 @@ void sandpiper::ui::Render::update_projection(uint16_t win_width,
                      GL_FALSE, ortho);
 }
 
+bool sandpiper::ui::Render::resize(uint16_t win_width, uint16_t win_height,
+                                   const sandpiper::terminal::Screen& screen) {
+  if (win_width == 0 || win_height == 0 || cell_width_ == 0 ||
+      cell_height_ == 0) {
+    return false;
+  }
+
+  glViewport(0, 0, win_width, win_height);
+  update_projection(win_width, win_height);
+
+  const uint16_t columns =
+      static_cast<uint16_t>(std::max<uint32_t>(1, win_width / cell_width_));
+  const uint16_t rows =
+      static_cast<uint16_t>(std::max<uint32_t>(1, win_height / cell_height_));
+  return columns != screen.width() || rows != screen.height();
+}
+
 void sandpiper::ui::Render::cleanup() {
   for (auto& [cp, g] : glyphs_) {
     if (g.texture_id) {
