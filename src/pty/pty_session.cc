@@ -21,7 +21,10 @@ int pty::open(const char* shell) {
   // fork PTY and run shell (user default shell)
   // Set slave_pid and master_fd
   // Return: master_fd (error -1)
-  pid_t pid = ::forkpty(&master_fd, nullptr, nullptr, nullptr);
+  struct winsize ws{};
+  ws.ws_col = screen_.width();
+  ws.ws_row = screen_.height();
+  pid_t pid = ::forkpty(&master_fd, nullptr, nullptr, &ws);
   if (pid < 0) {
     master_fd = -1;
     slave_pid = -1;

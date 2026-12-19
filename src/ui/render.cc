@@ -253,18 +253,38 @@ void sandpiper::ui::Render::render(
   }
 }
 
-void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen) {
+void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen,
+                                   std::size_t scrollback_offset) {
   const auto& grid = screen.active_grid();
+  const auto& scrollback = screen.scrollback_rows();
   const uint16_t columns = screen.width();
   const uint16_t rows = screen.height();
+
+  scrollback_offset = std::min(scrollback_offset, scrollback.size());
+  const size_t first_line = scrollback.size() - scrollback_offset;
   for (uint16_t y = 0; y < rows; ++y) {
-    for (uint16_t x = 0; x < columns; ++x) {
-      const uint32_t index = static_cast<uint32_t>(y) * columns + x;
-      if (index >= grid.size()) return;
-      this->draw_char(grid[index], x, y);
+    const size_t line = first_line + y;
+    const std::vector<sandpiper::terminal::Cell>* cells = nullptr;
+    if (line < scrollback.size()) {
+      cells = &scrollback[line].row;
+    } else {
+      const size_t active_row = line - scrollback.size();
+      const size_t start = active_row * columns;
+      if (start < grid.size()) {
+        const size_t end = std::min(start + columns, grid.size());
+        for (size_t x = 0; x < end - start; ++x) {
+          this->draw_char(grid[start + x], static_cast<uint16_t>(x), y);
+        }
+      }
+      continue;
+    }
+
+    for (size_t x = 0; x < std::min<size_t>(columns, cells->size()); ++x) {
+      this->draw_char((*cells)[x], static_cast<uint16_t>(x), y);
     }
   }
-  if (screen.cursor_visible() && !grid.empty()) {
+
+  if (scrollback_offset == 0 && screen.cursor_visible() && !grid.empty()) {
     const uint32_t cursor_index =
         static_cast<uint32_t>(screen.cursor_y()) * columns + screen.cursor_x();
     if (cursor_index < grid.size()) {

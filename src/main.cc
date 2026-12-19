@@ -1,6 +1,8 @@
 // copyright (c) 2026 K10-K10
 
+#include <algorithm>
 #include <csignal>
+#include <cstddef>
 #include <cstdint>
 #include <iostream>
 #include <string>
@@ -20,6 +22,7 @@ struct AppContext {
   sandpiper::ui::Render* render;
   sandpiper::pty::pty* pty;
   bool needs_redraw = true;
+  std::size_t scrollback_offset = 0;
 };
 
 std::string codepoint_to_utf8(unsigned int cp) {
@@ -57,6 +60,25 @@ void setup_input_callbacks(GLFWwindow* win) {
     auto* context = static_cast<AppContext*>(glfwGetWindowUserPointer(w));
     if (!context || !context->pty) return;
     auto* p = context->pty;
+
+    if ((mods & GLFW_MOD_SHIFT) &&
+        (key == GLFW_KEY_PAGE_UP || key == GLFW_KEY_PAGE_DOWN)) {
+      const std::size_t max_offset = p->screen().scrollback_rows().size();
+      const std::size_t page_size = p->screen().height();
+      context->scrollback_offset =
+          std::min(context->scrollback_offset, max_offset);
+      if (key == GLFW_KEY_PAGE_UP) {
+        context->scrollback_offset +=
+            std::min(page_size, max_offset - context->scrollback_offset);
+      } else {
+        context->scrollback_offset =
+            context->scrollback_offset > page_size
+                ? context->scrollback_offset - page_size
+                : 0;
+      }
+      context->needs_redraw = true;
+      return;
+    }
 
     if ((mods & GLFW_MOD_CONTROL) && key >= GLFW_KEY_A && key <= GLFW_KEY_Z) {
       char ctrl_char = static_cast<char>(key - GLFW_KEY_A + 1);
@@ -98,6 +120,12 @@ void setup_input_callbacks(GLFWwindow* win) {
         break;
       case GLFW_KEY_DELETE:
         p->write_input("\x1b[3~", 4);
+        break;
+      case GLFW_KEY_PAGE_UP:
+        p->write_input("\x1b[5~", 4);
+        break;
+      case GLFW_KEY_PAGE_DOWN:
+        p->write_input("\x1b[6~", 4);
         break;
       default:
         break;
@@ -163,6 +191,25 @@ int main() {
         }
       });
 
+  glfwSetScrollCallback(sandpiper::ui::window.window(), [](GLFWwindow* w,
+                                                           double xoffset,
+                                                           double yoffset) {
+    (void)xoffset;
+    auto* c = static_cast<AppContext*>(glfwGetWindowUserPointer(w));
+    if (!c || !c->pty || yoffset == 0.0) return;
+
+    const std::size_t max_offset = c->pty->screen().scrollback_rows().size();
+    const std::size_t previous_offset = c->scrollback_offset;
+    const std::size_t old_offset = std::min(previous_offset, max_offset);
+    c->scrollback_offset = old_offset;
+    if (yoffset > 0.0) {
+      c->scrollback_offset = std::min(max_offset, old_offset + 3);
+    } else {
+      c->scrollback_offset = old_offset > 3 ? old_offset - 3 : 0;
+    }
+    c->needs_redraw |= c->scrollback_offset != previous_offset;
+  });
+
   sandpiper::support::log.debug << "window open. size(" << fb_width << ", "
                                 << fb_height << ") col:" << cols
                                 << " rows:" << rows << std::endl;
@@ -180,8 +227,7 @@ int main() {
 
     if (ctx.needs_redraw) {
       sandpiper::ui::window.begin_frame();
-      render.render(pty.screen().active_grid(), pty.screen().cursor_x(),
-                    pty.screen().cursor_y());
+      render.render(pty.screen(), ctx.scrollback_offset);
 #ifdef ENABLE_DEBUG
       pty.screen().dump_debug_json("/dev/shm/sandpiper_debug.json");
 #endif

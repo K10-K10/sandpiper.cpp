@@ -11,6 +11,7 @@
 #include <ft2build.h>
 #include FT_FREETYPE_H
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <unordered_map>
@@ -59,7 +60,8 @@ class Render {
 
   void render(const std::vector<sandpiper::terminal::Cell>& screen,
               std::uint16_t x, std::uint16_t y);
-  void render(const sandpiper::terminal::Screen& screen);
+  void render(const sandpiper::terminal::Screen& screen,
+              std::size_t scrollback_offset = 0);
   void draw_line(float x1, float y1, float x2, float y2, uint32_t color,
                  float line_width = 1.0f);
 

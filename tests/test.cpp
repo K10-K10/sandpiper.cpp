@@ -1,3 +1,6 @@
+#include <sys/ioctl.h>
+
+#include <cassert>
 #include <iostream>
 #include <vector>
 
@@ -25,5 +28,19 @@ int main() {
   auto sc = screen.active_grid();
   std::cout << static_cast<char>(sc[0].c) << std::endl;
   screen.move_cursor(1, 2);
+
+  sandpiper::pty::pty pty(90, 30);
+  const int master_fd = pty.open("/bin/sh");
+  assert(master_fd >= 0);
+
+  struct winsize ws{};
+  assert(ioctl(master_fd, TIOCGWINSZ, &ws) == 0);
+  assert(ws.ws_col == 90 && ws.ws_row == 30);
+
+  pty.resize(120, 40);
+  assert(pty.screen().width() == 120 && pty.screen().height() == 40);
+  assert(ioctl(master_fd, TIOCGWINSZ, &ws) == 0);
+  assert(ws.ws_col == 120 && ws.ws_row == 40);
+  pty.close();
   return 0;
 }
