@@ -66,21 +66,19 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
     if (this->utf8_remaining_ > 0 &&
         this->current_state_ == sandpiper::terminal::parser::State::NORMAL) {
       if ((ch & 0xC0) == 0x80) {
-        this->utf8_codepoint_ =
-            (this->utf8_codepoint_ << 6) | (ch & 0x3F);
+        this->utf8_codepoint_ = (this->utf8_codepoint_ << 6) | (ch & 0x3F);
         --this->utf8_remaining_;
         if (this->utf8_remaining_ == 0) {
-          sandpiper::terminal::Cell c{
-              this->utf8_codepoint_, this->current_bg, this->current_fg,
-              this->current_flag};
+          sandpiper::terminal::Cell c{this->utf8_codepoint_, this->current_bg,
+                                      this->current_fg, this->current_flag};
           screen_.put_char(c);
           this->utf8_codepoint_ = 0;
         }
         continue;
       }
 
-      sandpiper::terminal::Cell c{
-          U'\xFFFD', this->current_bg, this->current_fg, this->current_flag};
+      sandpiper::terminal::Cell c{U'\xFFFD', this->current_bg, this->current_fg,
+                                  this->current_flag};
       screen_.put_char(c);
       this->utf8_remaining_ = 0;
       this->utf8_codepoint_ = 0;
@@ -101,8 +99,8 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
           current_state_ = sandpiper::terminal::parser::State::ESC;
         } else if (ch >= 0x20) {
           if ((ch & 0x80) == 0) {
-            sandpiper::terminal::Cell c{
-                ch, this->current_bg, this->current_fg, this->current_flag};
+            sandpiper::terminal::Cell c{ch, this->current_bg, this->current_fg,
+                                        this->current_flag};
             screen_.put_char(c);
           } else if ((ch & 0xE0) == 0xC0) {
             this->utf8_codepoint_ = ch & 0x1F;
@@ -114,9 +112,8 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
             this->utf8_codepoint_ = ch & 0x07;
             this->utf8_remaining_ = 3;
           } else {
-            sandpiper::terminal::Cell c{
-                U'\xFFFD', this->current_bg, this->current_fg,
-                this->current_flag};
+            sandpiper::terminal::Cell c{U'\xFFFD', this->current_bg,
+                                        this->current_fg, this->current_flag};
             screen_.put_char(c);
           }
         }
@@ -367,10 +364,6 @@ void sandpiper::terminal::Parser::handle_CSI(
       // Style END
 
       // Call-back BEGIN
-    // case 'c': {
-    //   this->parent_.write_input("\x1b[?62;c");
-    //   break;
-    // }
 
     case 'h': {
       if (this->is_private_) {
@@ -415,13 +408,14 @@ void sandpiper::terminal::Parser::handle_CSI(
       break;
     }
 
-    case 't':{
+    case 't': {
       if (values.empty()) break;
-      if (values[0] == 18){
-        std::string res = "\x1b[8;" + std::to_string(this->screen_.height()) + ";" +
-                      std::to_string(this->screen_.width()) + "t";
+      if (values[0] == 18) {
+        std::string res = "\x1b[8;" + std::to_string(this->screen_.height()) +
+                          ";" + std::to_string(this->screen_.width()) + "t";
         this->parent_.write_input(res);
-      }if (values[0] == 14){
+      }
+      if (values[0] == 14) {
         uint32_t height_px = this->screen_.height() * 16;
         uint32_t width_px = this->screen_.width() * 8;
         std::string res = "\x1b[4;" + std::to_string(height_px) + ";" +
@@ -430,13 +424,12 @@ void sandpiper::terminal::Parser::handle_CSI(
       }
       break;
     }
-    // handle_CSI 内
     case 'c': {
       if (this->is_private_) break;
-      if (false) {  // '>' マーカー付き (\x1b[>c)
+      if (false) {
         std::string res = "\x1b[>0;115;0c";
         this->parent_.write_input(res.data(), res.size());
-      } else {                    // 通常の DA1 (\x1b[c)
+      } else {
         std::string res = "\x1b[?62;c";
         this->parent_.write_input(res.data(), res.size());
       }
@@ -445,8 +438,9 @@ void sandpiper::terminal::Parser::handle_CSI(
     case 'n': {
       if (!this->is_private_ && !values.empty()) {
         if (values[0] == 6) {
-          std::string res = "\x1b[" + std::to_string(this->screen_.cursor_y() + 1) +
-                            ";" + std::to_string(this->screen_.cursor_x() + 1) + "R";
+          std::string res = "\x1b[" +
+                            std::to_string(this->screen_.cursor_y() + 1) + ";" +
+                            std::to_string(this->screen_.cursor_x() + 1) + "R";
           this->parent_.write_input(res.data(), res.size());
         } else if (values[0] == 5) {
           std::string res = "\x1b[0n";
@@ -459,7 +453,11 @@ void sandpiper::terminal::Parser::handle_CSI(
 
     default:
       support::log.warning << "Unsupported CSI command:" << command
-                           << " arg size:" << values.size() << std::endl;
+                           << " arg size:" << values.size() << "args : ";
+      for (const auto& test : values) {
+        support::log.warning << test << " ";
+      }
+      support::log.warning << std::endl;
       break;
   }
 }
