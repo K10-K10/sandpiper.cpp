@@ -126,8 +126,6 @@ void sandpiper::pty::pty::write_input(const char* data, size_t len) {
           this->input_buffer_.push_back(ch);
         }
       }
-      sandpiper::support::log.debug << "input_buffer_: " << this->input_buffer_
-                                    << std::endl;
     }
     ssize_t res = write(master_fd, data, len);
     (void)res;
