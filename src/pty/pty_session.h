@@ -7,6 +7,7 @@
 #include <sys/wait.h>
 
 #include <cstdint>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -42,6 +43,7 @@ class pty {
   pollfd pty_pollfd;
   int slave_pid;
   int master_fd;
+  std::string input_buffer_;
   sandpiper::terminal::Screen screen_;
   sandpiper::terminal::Parser parser_;
 };

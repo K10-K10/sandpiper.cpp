@@ -107,6 +107,28 @@ int pty::close() {
 
 void sandpiper::pty::pty::write_input(const char* data, size_t len) {
   if (master_fd >= 0 && len > 0) {
+    if (master_fd >= 0 && len > 0) {
+      for (size_t i = 0; i < len; ++i) {
+        const char ch = data[i];
+        if (ch == '\r' || ch == '\n') {
+          if (this->input_buffer_ == "sand-cli") {
+            sandpiper::support::log.debug << "Command!" << std::endl;
+          }
+          this->input_buffer_.clear();
+        } else if (ch == '\b' || ch == 0x7f) {
+          if (!this->input_buffer_.empty()) {
+            this->input_buffer_.pop_back();
+          }
+        }
+        if (ch == '\x03') {
+          this->input_buffer_.clear();
+        } else {
+          this->input_buffer_.push_back(ch);
+        }
+      }
+      sandpiper::support::log.debug << "input_buffer_: " << this->input_buffer_
+                                    << std::endl;
+    }
     ssize_t res = write(master_fd, data, len);
     (void)res;
   }
