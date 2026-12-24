@@ -62,6 +62,10 @@ class Render {
               std::uint16_t x, std::uint16_t y);
   void render(const sandpiper::terminal::Screen& screen,
               std::size_t scrollback_offset = 0);
+  void set_selection(std::size_t start_row, std::size_t start_col,
+                     std::size_t end_row, std::size_t end_col,
+                     bool enabled = true);
+  void clear_selection();
   void draw_line(float x1, float y1, float x2, float y2, uint32_t color,
                  float line_width = 1.0f);
 
@@ -72,7 +76,8 @@ class Render {
  private:
   void cleanup();
   void draw_char(const sandpiper::terminal::Cell& cell, uint16_t col,
-                 uint16_t row, bool is_cursor_cell = false);
+                 uint16_t row, bool is_cursor_cell = false,
+                 bool is_selected = false);
   const Glyph& get_glyph(char32_t c);
 
  private:
@@ -85,6 +90,9 @@ class Render {
   uint16_t win_width_, win_height_;
   uint8_t cell_width_ = 0, cell_height_ = 0, ascender_ = 0;
   uint8_t cursor_width_ = 1, cursor_height_ = 0;
+  bool has_selection_ = false;
+  std::size_t selection_start_row_ = 0, selection_start_col_ = 0;
+  std::size_t selection_end_row_ = 0, selection_end_col_ = 0;
 };
 }  // namespace sandpiper::ui
 

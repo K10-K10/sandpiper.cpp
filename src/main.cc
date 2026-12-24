@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <iostream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "pty/pty_session.h"
@@ -23,6 +24,14 @@ struct AppContext {
   sandpiper::pty::pty* pty;
   bool needs_redraw = true;
   std::size_t scrollback_offset = 0;
+  struct Point {
+    std::size_t row = 0;
+    uint16_t col = 0;
+  };
+  Point selection_anchor;
+  Point selection_end;
+  bool selecting = false;
+  bool has_selection = false;
 };
 
 std::string codepoint_to_utf8(unsigned int cp) {
@@ -45,6 +54,115 @@ std::string codepoint_to_utf8(unsigned int cp) {
   return out;
 }
 
+AppContext::Point normalize_selection_point(AppContext& context, double mouse_x,
+                                            double mouse_y,
+                                            GLFWwindow* window) {
+  int window_width = 1, window_height = 1;
+  int framebuffer_width = 1, framebuffer_height = 1;
+  glfwGetWindowSize(window, &window_width, &window_height);
+  glfwGetFramebufferSize(window, &framebuffer_width, &framebuffer_height);
+  if (window_width <= 0) window_width = 1;
+  if (window_height <= 0) window_height = 1;
+
+  const double fb_x =
+      mouse_x * static_cast<double>(framebuffer_width) / window_width;
+  const double fb_y =
+      mouse_y * static_cast<double>(framebuffer_height) / window_height;
+
+  const int cell_width =
+      std::max(1, static_cast<int>(context.render->cell_width()));
+  const int cell_height =
+      std::max(1, static_cast<int>(context.render->cell_height()));
+  const uint16_t col = static_cast<uint16_t>(
+      std::clamp(static_cast<int>(fb_x / cell_width), 0,
+                 static_cast<int>(context.pty->screen().width()) - 1));
+  const uint16_t row = static_cast<uint16_t>(
+      std::clamp(static_cast<int>(fb_y / cell_height), 0,
+                 static_cast<int>(context.pty->screen().height()) - 1));
+
+  const std::size_t scrollback_size =
+      context.pty->screen().scrollback_rows().size();
+  const std::size_t first_line =
+      scrollback_size - std::min(context.scrollback_offset, scrollback_size);
+  return {first_line + row, col};
+}
+
+bool selection_before(const AppContext::Point& lhs,
+                      const AppContext::Point& rhs) {
+  return lhs.row < rhs.row || (lhs.row == rhs.row && lhs.col < rhs.col);
+}
+
+std::string selected_text(AppContext& context) {
+  if (!context.has_selection) return {};
+
+  AppContext::Point start = context.selection_anchor;
+  AppContext::Point end = context.selection_end;
+  if (selection_before(end, start)) std::swap(start, end);
+
+  const auto& screen = context.pty->screen();
+  const auto& scrollback = screen.scrollback_rows();
+  std::string out;
+
+  for (std::size_t row = start.row; row <= end.row; ++row) {
+    const sandpiper::terminal::Row* scrollback_row =
+        row < scrollback.size() ? &scrollback[row] : nullptr;
+    const std::vector<sandpiper::terminal::Cell>* cells = nullptr;
+    if (scrollback_row) {
+      cells = &scrollback_row->row;
+    } else {
+      const std::size_t active_row = row - scrollback.size();
+      if (active_row >= screen.height()) break;
+      cells = nullptr;
+      // Active cells are handled directly below.
+      (void)active_row;
+    }
+
+    const uint16_t row_start = row == start.row ? start.col : 0;
+    const uint16_t row_end =
+        row == end.row ? end.col : static_cast<uint16_t>(screen.width() - 1);
+
+    for (uint16_t col = row_start; col <= row_end; ++col) {
+      sandpiper::terminal::Cell cell;
+      if (cells) {
+        if (col >= cells->size()) break;
+        cell = (*cells)[col];
+      } else {
+        const std::size_t active_row = row - scrollback.size();
+        const std::size_t index =
+            active_row * screen.width() + static_cast<std::size_t>(col);
+        if (index >= screen.active_grid().size()) break;
+        cell = screen.active_grid()[index];
+      }
+
+      if (cell.has_flag(sandpiper::terminal::CellFlags::WIDE_CHAR_SPACER)) {
+        continue;
+      }
+      if (cell.c == U'\0') {
+        out.push_back(' ');
+      } else {
+        out += codepoint_to_utf8(cell.c);
+      }
+    }
+
+    if (row != end.row) {
+      bool wrapped = false;
+      if (row + 1 >= scrollback.size()) {
+        const std::size_t active_row = row + 1 - scrollback.size();
+        if (active_row < screen.height()) {
+          wrapped = screen.active_grid()[active_row * screen.width()].has_flag(
+              sandpiper::terminal::CellFlags::WRAP);
+        }
+      }
+      if (!wrapped) out.push_back('\n');
+    }
+  }
+
+  while (!out.empty() && (out.back() == '\n' || out.back() == ' ')) {
+    out.pop_back();
+  }
+  return out;
+}
+
 void setup_input_callbacks(GLFWwindow* win) {
   glfwSetCharCallback(win, [](GLFWwindow* w, unsigned int codepoint) {
     auto* context = static_cast<AppContext*>(glfwGetWindowUserPointer(w));
@@ -60,6 +178,26 @@ void setup_input_callbacks(GLFWwindow* win) {
     auto* context = static_cast<AppContext*>(glfwGetWindowUserPointer(w));
     if (!context || !context->pty) return;
     auto* p = context->pty;
+
+    if (mods & GLFW_MOD_CONTROL) {
+      // Ctrl
+      if (key == GLFW_KEY_C) {
+        if ((mods & GLFW_MOD_SHIFT) && context->has_selection) {
+          const std::string text = selected_text(*context);
+          glfwSetClipboardString(w, text.c_str());
+        } else {
+          char ctrl_char = '\x03';
+          p->write_input(&ctrl_char, 1);
+        }
+        return;
+      }
+      if (key == GLFW_KEY_V) {
+        if (const char* text = glfwGetClipboardString(w); text != nullptr) {
+          p->write_input(text, std::char_traits<char>::length(text));
+        }
+        return;
+      }
+    }
 
     if ((mods & GLFW_MOD_SHIFT) &&
         (key == GLFW_KEY_PAGE_UP || key == GLFW_KEY_PAGE_DOWN)) {
@@ -164,6 +302,40 @@ int main() {
   AppContext ctx{&render, &pty, true};
   glfwSetWindowUserPointer(sandpiper::ui::window.window(), &ctx);
 
+  glfwSetMouseButtonCallback(
+      sandpiper::ui::window.window(),
+      [](GLFWwindow* w, int button, int action, int mods) {
+        (void)mods;
+        if (button != GLFW_MOUSE_BUTTON_LEFT) return;
+        auto* c = static_cast<AppContext*>(glfwGetWindowUserPointer(w));
+        if (!c) return;
+
+        if (action == GLFW_PRESS) {
+          double x = 0.0, y = 0.0;
+          glfwGetCursorPos(w, &x, &y);
+          c->selection_anchor = normalize_selection_point(*c, x, y, w);
+          c->selection_end = c->selection_anchor;
+          c->selecting = true;
+          c->has_selection = false;
+          c->needs_redraw = true;
+        } else if (action == GLFW_RELEASE) {
+          c->selecting = false;
+          c->has_selection = c->selection_anchor.row != c->selection_end.row ||
+                             c->selection_anchor.col != c->selection_end.col;
+          c->needs_redraw = true;
+        }
+      });
+
+  glfwSetCursorPosCallback(
+      sandpiper::ui::window.window(), [](GLFWwindow* w, double x, double y) {
+        auto* c = static_cast<AppContext*>(glfwGetWindowUserPointer(w));
+        if (!c || !c->selecting) return;
+        c->selection_end = normalize_selection_point(*c, x, y, w);
+        c->has_selection = c->selection_anchor.row != c->selection_end.row ||
+                           c->selection_anchor.col != c->selection_end.col;
+        c->needs_redraw = true;
+      });
+
   glfwSetFramebufferSizeCallback(
       sandpiper::ui::window.window(), [](GLFWwindow* w, int width, int height) {
         if (width <= 0 || height <= 0) return;
@@ -227,6 +399,33 @@ int main() {
 
     if (ctx.needs_redraw) {
       sandpiper::ui::window.begin_frame();
+      if (ctx.has_selection) {
+        AppContext::Point start = ctx.selection_anchor;
+        AppContext::Point end = ctx.selection_end;
+        if (selection_before(end, start)) std::swap(start, end);
+
+        const std::size_t scrollback_size =
+            pty.screen().scrollback_rows().size();
+        const std::size_t first_line =
+            scrollback_size - std::min(ctx.scrollback_offset, scrollback_size);
+        const std::size_t last_line = first_line + pty.screen().height();
+
+        if (start.row < last_line && end.row >= first_line) {
+          const std::size_t viewport_start_row =
+              start.row < first_line ? 0 : start.row - first_line;
+          const std::size_t viewport_end_row = end.row >= last_line
+                                                   ? pty.screen().height() - 1
+                                                   : end.row - first_line;
+          render.set_selection(
+              viewport_start_row, start.row < first_line ? 0 : start.col,
+              viewport_end_row,
+              end.row >= last_line ? pty.screen().width() - 1 : end.col);
+        } else {
+          render.clear_selection();
+        }
+      } else {
+        render.clear_selection();
+      }
       render.render(pty.screen(), ctx.scrollback_offset);
 #ifdef ENABLE_DEBUG
       pty.screen().dump_debug_json("/dev/shm/sandpiper_debug.json");

@@ -222,6 +222,19 @@ void sandpiper::ui::Render::cleanup() {
   }
 }
 
+void sandpiper::ui::Render::set_selection(std::size_t start_row,
+                                          std::size_t start_col,
+                                          std::size_t end_row,
+                                          std::size_t end_col, bool enabled) {
+  has_selection_ = enabled;
+  selection_start_row_ = start_row;
+  selection_start_col_ = start_col;
+  selection_end_row_ = end_row;
+  selection_end_col_ = end_col;
+}
+
+void sandpiper::ui::Render::clear_selection() { has_selection_ = false; }
+
 void sandpiper::ui::Render::render(
     const std::vector<sandpiper::terminal::Cell>& screen, uint16_t arg_x,
     uint16_t arg_y) {
@@ -262,6 +275,23 @@ void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen,
 
   scrollback_offset = std::min(scrollback_offset, scrollback.size());
   const size_t first_line = scrollback.size() - scrollback_offset;
+  auto is_selected = [&](std::size_t x, std::size_t y) {
+    if (!has_selection_) return false;
+    const std::size_t point_row = y;
+    const std::size_t point_col = x;
+    std::size_t start_row = selection_start_row_;
+    std::size_t start_col = selection_start_col_;
+    std::size_t end_row = selection_end_row_;
+    std::size_t end_col = selection_end_col_;
+    if (end_row < start_row || (end_row == start_row && end_col < start_col)) {
+      std::swap(start_row, end_row);
+      std::swap(start_col, end_col);
+    }
+    if (point_row < start_row || point_row > end_row) return false;
+    if (point_row == start_row && point_col < start_col) return false;
+    if (point_row == end_row && point_col > end_col) return false;
+    return true;
+  };
   for (uint16_t y = 0; y < rows; ++y) {
     const size_t line = first_line + y;
     const std::vector<sandpiper::terminal::Cell>* cells = nullptr;
@@ -273,14 +303,16 @@ void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen,
       if (start < grid.size()) {
         const size_t end = std::min(start + columns, grid.size());
         for (size_t x = 0; x < end - start; ++x) {
-          this->draw_char(grid[start + x], static_cast<uint16_t>(x), y);
+          this->draw_char(grid[start + x], static_cast<uint16_t>(x), y, false,
+                          is_selected(x, y));
         }
       }
       continue;
     }
 
     for (size_t x = 0; x < std::min<size_t>(columns, cells->size()); ++x) {
-      this->draw_char((*cells)[x], static_cast<uint16_t>(x), y);
+      this->draw_char((*cells)[x], static_cast<uint16_t>(x), y, false,
+                      is_selected(x, y));
     }
   }
 
@@ -342,7 +374,7 @@ void sandpiper::ui::Render::draw_line(float x1, float y1, float x2, float y2,
 
 void sandpiper::ui::Render::draw_char(const sandpiper::terminal::Cell& cell,
                                       uint16_t col, uint16_t row,
-                                      bool is_cursor_cell) {
+                                      bool is_cursor_cell, bool is_selected) {
   glUseProgram(this->shader_);
 
   float L = 0.0f, R = static_cast<float>(this->win_width_);
@@ -371,7 +403,14 @@ void sandpiper::ui::Render::draw_char(const sandpiper::terminal::Cell& cell,
   float br = ((cell.bg >> 16) & 0xFF) / 255.0f;
   float bgr = ((cell.bg >> 8) & 0xFF) / 255.0f;
   float bb = (cell.bg & 0xFF) / 255.0f;
-  if (cell.bg != 0) {
+  bool draw_background = cell.bg != 0;
+  if (is_selected) {
+    br = 58.0f / 255.0f;
+    bgr = 110.0f / 255.0f;
+    bb = 165.0f / 255.0f;
+    draw_background = true;
+  }
+  if (draw_background) {
     glUniform3f(glGetUniformLocation(shader_, "uBgColor"), br, bgr, bb);
     glUniform1i(glGetUniformLocation(shader_, "uIsBackground"), 1);
 
