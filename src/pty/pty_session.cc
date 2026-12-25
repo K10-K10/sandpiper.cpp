@@ -9,6 +9,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <string_view>
 
@@ -88,23 +89,41 @@ bool pty::poll_once(bool& has_data) {
 
   return true;
 }
-
 int pty::close() {
-  // Close master
-  // Kill slave and wait complete close
-  // Return: close status
-  if (slave_pid < 0 && master_fd < 0) return 0;
-  if (slave_pid >= 0) kill(slave_pid, SIGHUP);
+  if (slave_pid <= 0 && master_fd < 0) return 0;
+
+  if (slave_pid > 0) {
+    std::string path = "/proc/" + std::to_string(this->slave_pid) + "/task/" +
+                       std::to_string(this->slave_pid) + "/children";
+    std::ifstream ifs(path);
+    if (ifs.is_open() && ifs.peek() != std::ifstream::traits_type::eof()) {
+      sandpiper::support::log.error << "Child process still running."
+                                    << std::endl;
+    }
+    kill(slave_pid, SIGHUP);
+  }
+
   if (master_fd >= 0) {
     ::close(master_fd);
     master_fd = -1;
   }
-  int status;
-  if (slave_pid >= 0) {
-    waitpid(slave_pid, &status, 0);
+
+  int status = 0;
+  if (slave_pid > 0) {
+    bool exited = false;
+    for (int i = 0; i < 20; ++i) {
+      pid_t ret = waitpid(slave_pid, &status, WNOHANG);
+      if (ret == slave_pid || ret < 0) {
+        exited = true;
+        break;
+      }
+      usleep(10000);
+    }
+    if (!exited) {
+      kill(slave_pid, SIGKILL);
+      waitpid(slave_pid, &status, 0);
+    }
     slave_pid = -1;
-  } else {
-    status = 0;
   }
   return status;
 }
