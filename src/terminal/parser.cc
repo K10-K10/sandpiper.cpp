@@ -366,6 +366,19 @@ void sandpiper::terminal::Parser::handle_CSI(
         } else if (30 <= values[index] && values[index] <= 37) {
           this->current_fg =
               sandpiper::ui::style::user_base_colour.at(values[index] - 30);
+        } else if (values[index] == 38) {
+          if (values[1] == 2) {
+            // 24bit
+            this->current_fg = values[2] << 16;
+            this->current_fg += values[3] << 8;
+            this->current_fg += values[4];
+            break;
+          } else if (values[2] == 5) {
+            // 256 colour palette
+            break;
+          } else {
+            break;
+          }
         } else if (90 <= values[index] && values[index] <= 97) {
           this->current_fg =
               sandpiper::ui::style::user_base_colour.at(values[index] - 90);
@@ -374,6 +387,19 @@ void sandpiper::terminal::Parser::handle_CSI(
         } else if (40 <= values[index] && values[index] <= 47) {
           this->current_bg =
               sandpiper::ui::style::user_base_colour.at(values[index] - 40);
+        } else if (values[index] == 48) {
+          if (values[1] == 2) {
+            // 24bit
+            this->current_bg = values[2] << 16;
+            this->current_bg += values[3] << 8;
+            this->current_bg += values[4];
+            break;
+          } else if (values[2] == 5) {
+            // 256 colour palette
+            break;
+          } else {
+            break;
+          }
         } else if (100 <= values[index] && values[index] <= 107) {
           this->current_bg =
               sandpiper::ui::style::user_base_colour.at(values[index] - 100);
