@@ -30,12 +30,12 @@ uint8_t Screen::move_cursor(uint16_t x, uint16_t y) {
 }
 
 void Screen::set_cursor_style(uint16_t style) {
-  if (style <= 2) {
+  if (style == 0 || (style >= 5 && style <= 6)) {
+    cursor_style_ = CursorStyle::BAR;
+  } else if (style <= 2) {
     cursor_style_ = CursorStyle::BLOCK;
   } else if (style <= 4) {
     cursor_style_ = CursorStyle::UNDERLINE;
-  } else if (style <= 6) {
-    cursor_style_ = CursorStyle::BAR;
   }
 }
 
@@ -278,6 +278,7 @@ void Screen::backup() {
     this->save_cursor_x_ = this->cursor_x_;
     this->save_cursor_y_ = this->cursor_y_;
     this->save_cursor_visible_ = this->cursor_visible_;
+    this->save_cursor_style_ = this->cursor_style_;
   }
 }
 
@@ -287,6 +288,7 @@ void Screen::recover() {
     this->active_grid_ = std::move(this->save_active_grid_);
     this->scrollback_rows_ = std::move(this->save_scrollback_rows_);
     this->cursor_visible_ = this->save_cursor_visible_;
+    this->cursor_style_ = this->save_cursor_style_;
     move_cursor(this->save_cursor_x_, this->save_cursor_y_);
   }
 }

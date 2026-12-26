@@ -137,6 +137,7 @@ class Screen {
 
   uint16_t save_cursor_x_ = 0, save_cursor_y_ = 0;
   bool save_cursor_visible_ = true;
+  CursorStyle save_cursor_style_ = CursorStyle::BAR;
   std::vector<Cell> save_active_grid_;
   std::deque<Row> save_scrollback_rows_;
 
