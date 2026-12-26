@@ -11,4 +11,4 @@ target_include_directories(pty PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-target_link_libraries(pty PRIVATE support)
+target_link_libraries(pty PRIVATE support ui)
