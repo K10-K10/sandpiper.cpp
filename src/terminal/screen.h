@@ -109,6 +109,7 @@ class Screen {
   void clear();
   void clear_screen(uint8_t mode);
   void clear_line(uint8_t mode);
+  void delete_chars(uint16_t count = 1);
   void scroll_up(uint16_t lines = 1);
   void scroll_down(uint16_t lines = 1);
 

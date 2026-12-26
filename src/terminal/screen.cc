@@ -210,6 +210,31 @@ void Screen::clear_line(uint8_t mode) {
   }
 }
 
+void Screen::delete_chars(uint16_t count) {
+  wrap_next_ = false;
+  const uint16_t delete_count = std::min<uint16_t>(count, width_ - cursor_x_);
+  if (delete_count == 0) return;
+
+  const size_t row_start = static_cast<size_t>(cursor_y_) * width_;
+  auto row_begin = active_grid_.begin() + row_start;
+  std::move(row_begin + cursor_x_ + delete_count, row_begin + width_,
+            row_begin + cursor_x_);
+  std::fill(row_begin + width_ - delete_count, row_begin + width_, Cell());
+
+  for (uint16_t col = 0; col < width_; ++col) {
+    Cell& cell = active_grid_[row_start + col];
+    if (cell.has_flag(CellFlags::WIDE_CHAR) &&
+        (col + 1 >= width_ || !active_grid_[row_start + col + 1].has_flag(
+                                  CellFlags::WIDE_CHAR_SPACER))) {
+      cell = Cell();
+    } else if (cell.has_flag(CellFlags::WIDE_CHAR_SPACER) &&
+               (col == 0 || !active_grid_[row_start + col - 1].has_flag(
+                                CellFlags::WIDE_CHAR))) {
+      cell = Cell();
+    }
+  }
+}
+
 void Screen::resize(uint16_t width, uint16_t height) {
   uint16_t new_w = std::max<uint16_t>(1, width);
   uint16_t new_h = std::max<uint16_t>(1, height);

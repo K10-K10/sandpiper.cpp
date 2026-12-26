@@ -61,15 +61,35 @@ int main() {
   assert(parser_pty.screen().cursor_x() == 1);
   parser.feed("\x1b[3d");
   assert(parser_pty.screen().cursor_y() == 2);
-  parser.feed("\x1b[0 q");
+  parser.feed("\x1b[2 q");
   assert(parser_pty.screen().cursor_style() ==
          sandpiper::terminal::CursorStyle::BLOCK);
+  parser.feed("\x1b[0 q");
+  assert(parser_pty.screen().cursor_style() ==
+         sandpiper::terminal::CursorStyle::BAR);
   parser.feed("\x1b[4 q");
   assert(parser_pty.screen().cursor_style() ==
          sandpiper::terminal::CursorStyle::UNDERLINE);
+  parser.feed("\x1b[?1049h\x1b[5 q\x1b[?1049l");
+  assert(parser_pty.screen().cursor_style() ==
+         sandpiper::terminal::CursorStyle::UNDERLINE);
+  parser.feed(
+      "\x1b[2 q\x1b"
+      "c");
+  assert(parser_pty.screen().cursor_style() ==
+         sandpiper::terminal::CursorStyle::BAR);
   parser.feed("\x1b[2;3H\x1b[s\x1b[1;1H\x1b[u");
   assert(parser_pty.screen().cursor_x() == 2);
   assert(parser_pty.screen().cursor_y() == 1);
+
+  sandpiper::pty::pty delete_pty(5, 1);
+  sandpiper::terminal::Parser delete_parser(delete_pty.screen(), delete_pty);
+  delete_parser.feed("ABCDE\x1b[2G\x1b[2P");
+  assert(delete_pty.screen().at(0, 0).c == U'A');
+  assert(delete_pty.screen().at(1, 0).c == U'D');
+  assert(delete_pty.screen().at(2, 0).c == U'E');
+  assert(delete_pty.screen().at(3, 0).c == U' ');
+  assert(delete_pty.screen().at(4, 0).c == U' ');
 
   sandpiper::pty::pty wide_pty(4, 2);
   sandpiper::terminal::Parser wide_parser(wide_pty.screen(), wide_pty);

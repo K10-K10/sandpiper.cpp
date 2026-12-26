@@ -356,6 +356,10 @@ void sandpiper::terminal::Parser::handle_CSI(
                              << std::endl;
       }
       break;
+
+    case 'P':
+      this->screen_.delete_chars(get_param(0, 1));
+      break;
     // Erase END
 
     // Style BEGIN
