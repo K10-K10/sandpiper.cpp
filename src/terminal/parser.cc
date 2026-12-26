@@ -2,6 +2,7 @@
 
 #include "terminal/parser.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -415,8 +416,26 @@ void sandpiper::terminal::Parser::handle_CSI(
             this->current_fg += values[3] << 8;
             this->current_fg += values[4];
             break;
-          } else if (values[2] == 5) {
+          } else if (values[1] == 5) {
             // 256 colour palette
+            std::uint8_t idx = values[2];
+            if (idx < 16) {
+              this->current_fg = sandpiper::ui::style::sys16[idx];
+            } else if (idx < 232) {
+              constexpr auto to_rgb = [](std::uint8_t v) -> std::uint32_t {
+                return (v == 0) ? 0 : (55 + 40 * v);
+              };
+              std::uint8_t c = idx - 16;
+              std::uint32_t r = to_rgb(c / 36);
+              std::uint32_t g = to_rgb((c / 6) % 6);
+              std::uint32_t b = to_rgb(c % 6);
+              this->current_fg = (r << 16) | (g << 8) | b;
+            } else {
+              std::uint32_t v = 8 + 10 * (idx - 232);
+              this->current_fg = (v << 16) | (v << 8) | v;
+            }
+            sandpiper::support::log.info << "256 colour palette val:" << values
+                                         << "fg: " << current_fg << std::endl;
             break;
           } else {
             break;
@@ -436,8 +455,26 @@ void sandpiper::terminal::Parser::handle_CSI(
             this->current_bg += values[3] << 8;
             this->current_bg += values[4];
             break;
-          } else if (values[2] == 5) {
+          } else if (values[1] == 5) {
             // 256 colour palette
+            std::uint8_t idx = values[2];
+            if (idx < 16) {
+              this->current_bg = sandpiper::ui::style::sys16[idx];
+            } else if (idx < 232) {
+              constexpr auto to_rgb = [](std::uint8_t v) -> std::uint32_t {
+                return (v == 0) ? 0 : (55 + 40 * v);
+              };
+              std::uint8_t c = idx - 16;
+              std::uint32_t r = to_rgb(c / 36);
+              std::uint32_t g = to_rgb((c / 6) % 6);
+              std::uint32_t b = to_rgb(c % 6);
+              this->current_bg = (r << 16) | (g << 8) | b;
+            } else {
+              std::uint32_t v = 8 + 10 * (idx - 232);
+              this->current_bg = (v << 16) | (v << 8) | v;
+            }
+            sandpiper::support::log.info << "256 colour palette val:" << values
+                                         << "fg: " << current_bg << std::endl;
             break;
           } else {
             break;
