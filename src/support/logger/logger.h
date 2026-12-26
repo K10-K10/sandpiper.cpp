@@ -12,6 +12,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace sandpiper::support {
 namespace logger {
@@ -80,6 +81,19 @@ class Logger {
       if (manip == static_cast<std::ostream& (*)(std::ostream&)>(std::endl)) {
         flush();
       }
+      return *this;
+    }
+
+    template <typename T>
+    LogStream& operator<<(const std::vector<T>& v) {
+      buffer_ << '{';
+      for (size_t i = 0; i < v.size(); ++i) {
+        if (i > 0) {
+          buffer_ << ", ";
+        }
+        buffer_ << v[i];
+      }
+      buffer_ << '}';
       return *this;
     }
 
