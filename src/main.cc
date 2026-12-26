@@ -15,7 +15,7 @@
 #include "ui/window.h"
 
 constexpr const char* FONT_PATH =
-    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf";
+    "/home/k10-k10/.local/share/fonts/3270NerdFontMono-Regular.ttf";
 
 namespace {
 
