@@ -156,9 +156,15 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
         } else if (ch == '8') {
           restore_cursor_position();
           current_state_ = sandpiper::terminal::parser::State::NORMAL;
+        } else if (ch == '(' || ch == ')' || ch == '*' || ch == '+') {
+          current_state_ = sandpiper::terminal::parser::State::ESC_CHARSET;
         } else {
           current_state_ = sandpiper::terminal::parser::State::NORMAL;
         }
+        break;
+
+      case sandpiper::terminal::parser::State::ESC_CHARSET:
+        current_state_ = sandpiper::terminal::parser::State::NORMAL;
         break;
       case sandpiper::terminal::parser::State::CSI:
         if (ch == '\x1b') {

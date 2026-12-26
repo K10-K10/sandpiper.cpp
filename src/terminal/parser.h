@@ -19,7 +19,14 @@ class pty;
 }
 namespace sandpiper::terminal {
 namespace parser {
-enum class State { NORMAL, ESC, CSI, OSC, APC };
+enum class State {
+  NORMAL,
+  ESC,
+  CSI,
+  OSC,
+  APC,
+  ESC_CHARSET,
+};
 }
 
 class Parser {
