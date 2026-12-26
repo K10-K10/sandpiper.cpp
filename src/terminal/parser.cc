@@ -17,6 +17,24 @@
 
 namespace sandpiper::terminal::parser_regex {}
 
+namespace {
+
+bool is_wide_codepoint(char32_t codepoint) {
+  return (codepoint >= 0x1100 && codepoint <= 0x115F) || codepoint == 0x2329 ||
+         codepoint == 0x232A ||
+         (codepoint >= 0x2E80 && codepoint <= 0xA4CF && codepoint != 0x303F) ||
+         (codepoint >= 0xAC00 && codepoint <= 0xD7A3) ||
+         (codepoint >= 0xF900 && codepoint <= 0xFAFF) ||
+         (codepoint >= 0xFE10 && codepoint <= 0xFE19) ||
+         (codepoint >= 0xFE30 && codepoint <= 0xFE6F) ||
+         (codepoint >= 0xFF00 && codepoint <= 0xFF60) ||
+         (codepoint >= 0xFFE0 && codepoint <= 0xFFE6) ||
+         (codepoint >= 0x1F300 && codepoint <= 0x1FAFF) ||
+         (codepoint >= 0x20000 && codepoint <= 0x3FFFD);
+}
+
+}  // namespace
+
 std::string escape_raw_bytes(std::string_view sv) {
   // for debug.
   std::string out;
@@ -71,7 +89,7 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
         if (this->utf8_remaining_ == 0) {
           sandpiper::terminal::Cell c{this->utf8_codepoint_, this->current_bg,
                                       this->current_fg, this->current_flag};
-          screen_.put_char(c);
+          screen_.put_char(c, is_wide_codepoint(this->utf8_codepoint_) ? 2 : 1);
           this->utf8_codepoint_ = 0;
         }
         continue;
@@ -210,46 +228,55 @@ void sandpiper::terminal::Parser::handle_CSI(
   switch (command) {
     // Cursor moving BEGIN
     case 'A': {  // CUU: Cursor Up
-      int16_t n = static_cast<int16_t>(get_param(0, 1));
+      int32_t n = get_param(0, 1);
       this->screen_.move_cursor_rel(0, -n);
       break;
     }
     case 'B': {  // CUD: Cursor Down
-      int16_t n = static_cast<int16_t>(get_param(0, 1));
+      int32_t n = get_param(0, 1);
       this->screen_.move_cursor_rel(0, n);
       break;
     }
     case 'C': {  // CUF: Cursor Forward
-      int16_t n = static_cast<int16_t>(get_param(0, 1));
+      int32_t n = get_param(0, 1);
       this->screen_.move_cursor_rel(n, 0);
       break;
     }
     case 'D': {  // CUB: Cursor Backward
-      int16_t n = static_cast<int16_t>(get_param(0, 1));
+      int32_t n = get_param(0, 1);
       this->screen_.move_cursor_rel(-n, 0);
       break;
     }
     case 'E': {  // CNL: Cursor Next Line
-      int16_t n = static_cast<int16_t>(get_param(0, 1));
+      int32_t n = get_param(0, 1);
       this->screen_.move_cursor_rel(0, n);
       this->screen_.move_hol();
       break;
     }
     case 'F': {  // CPL: Cursor Previous Line
-      int16_t n = static_cast<int16_t>(get_param(0, 1));
+      int32_t n = get_param(0, 1);
       this->screen_.move_cursor_rel(0, -n);
       this->screen_.move_hol();
       break;
     }
     case 'G': {  // CHA: Cursor Horizontal Absolute (1-indexed -> 0-indexed)
-      uint16_t col = get_param(0, 1) - 1;
+      const uint16_t param = get_param(0, 1);
+      uint16_t col = param > 0 ? param - 1 : 0;
       this->screen_.move_cursor(col, this->screen_.cursor_y());
+      break;
+    }
+    case 'd': {  // VPA: Cursor Vertical Absolute
+      const uint16_t param = get_param(0, 1);
+      const uint16_t row = param > 0 ? param - 1 : 0;
+      this->screen_.move_cursor(this->screen_.cursor_x(), row);
       break;
     }
     case 'H':
     case 'f': {  // CUP: Cursor Position (1-indexed -> 0-indexed)
-      uint16_t row = get_param(0, 1) - 1;
-      uint16_t col = get_param(1, 1) - 1;
+      uint16_t r = get_param(0, 1);
+      uint16_t c = get_param(1, 1);
+      uint16_t row = (r > 0) ? r - 1 : 0;
+      uint16_t col = (c > 0) ? c - 1 : 0;
       this->screen_.move_cursor(col, row);
       break;
     }

@@ -71,7 +71,7 @@ class Render {
 
   void change_font(const std::string& font_path);
   uint8_t cell_height() { return this->cell_height_; }
-  uint8_t cell_width() { return this->cell_width_; }
+  uint16_t cell_width() { return this->cell_width_; }
 
  private:
   void cleanup();
@@ -88,7 +88,8 @@ class Render {
   std::string font_path_;
   uint8_t font_size_;
   uint16_t win_width_, win_height_;
-  uint8_t cell_width_ = 0, cell_height_ = 0, ascender_ = 0;
+  uint16_t cell_width_ = 0;
+  uint8_t cell_height_ = 0, ascender_ = 0;
   uint8_t cursor_width_ = 1, cursor_height_ = 0;
   bool has_selection_ = false;
   std::size_t selection_start_row_ = 0, selection_start_col_ = 0;

@@ -89,7 +89,7 @@ class Screen {
   void set_cursor_visible(bool visible) { cursor_visible_ = visible; }
 
   uint8_t move_cursor(uint16_t x, uint16_t y);
-  void move_cursor_rel(int16_t dx, int16_t dy);
+  void move_cursor_rel(int32_t dx, int32_t dy);
   void move_hol();
   void carriage_return() {
     wrap_next_ = false;
@@ -98,7 +98,7 @@ class Screen {
   void backspace();
 
   void new_line(bool is_wrap = false);
-  void put_char(const Cell& cell);
+  void put_char(const Cell& cell, uint8_t cell_width = 1);
   std::pair<uint16_t, uint16_t> insert(uint16_t x, uint16_t y,
                                        const std::vector<Cell>& cells);
 

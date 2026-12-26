@@ -454,9 +454,15 @@ void sandpiper::ui::Render::draw_char(const sandpiper::terminal::Cell& cell,
     return;
   }
 
-  float xpos = static_cast<float>(col * cell_width_ + g.bearing_x);
+  const float cell_span =
+      static_cast<float>(cell_width_) *
+      (cell.has_flag(sandpiper::terminal::CellFlags::WIDE_CHAR) ? 2.0f : 1.0f);
+  const float glyph_scale =
+      g.advance > 0 ? cell_span / static_cast<float>(g.advance) : 1.0f;
+  float xpos =
+      static_cast<float>(col * cell_width_) + g.bearing_x * glyph_scale;
   float ypos = static_cast<float>(row * cell_height_ + ascender_ - g.bearing_y);
-  float w = static_cast<float>(g.width);
+  float w = static_cast<float>(g.width) * glyph_scale;
   float h = static_cast<float>(g.height);
 
   float vertices[6][4] = {

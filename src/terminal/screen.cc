@@ -23,12 +23,14 @@ uint32_t Screen::calc_index(uint16_t x, uint16_t y) const {
 bool Screen::end_of_line(uint16_t x) const { return x >= width_; }
 
 uint8_t Screen::move_cursor(uint16_t x, uint16_t y) {
+  wrap_next_ = false;
   cursor_x_ = std::min<uint16_t>(x, width_ > 0 ? width_ - 1 : 0);
   cursor_y_ = std::min<uint16_t>(y, height_ > 0 ? height_ - 1 : 0);
   return 0;
 }
 
-void Screen::move_cursor_rel(int16_t dx, int16_t dy) {
+void Screen::move_cursor_rel(int32_t dx, int32_t dy) {
+  wrap_next_ = false;
   int32_t nx = static_cast<int32_t>(cursor_x_) + dx;
   int32_t ny = static_cast<int32_t>(cursor_y_) + dy;
   cursor_x_ = static_cast<uint16_t>(
@@ -37,7 +39,10 @@ void Screen::move_cursor_rel(int16_t dx, int16_t dy) {
       std::clamp<int32_t>(ny, 0, static_cast<int32_t>(height_) - 1));
 }
 
-void Screen::move_hol() { cursor_x_ = 0; }
+void Screen::move_hol() {
+  wrap_next_ = false;
+  cursor_x_ = 0;
+}
 
 uint32_t Screen::line_start() const {
   uint16_t cur_cursor_y = this->cursor_y_;
@@ -55,6 +60,7 @@ uint32_t Screen::line_start() const {
 }
 
 void Screen::backspace() {
+  wrap_next_ = false;
   if (cursor_x_ > 0) {
     --cursor_x_;
   }
@@ -93,7 +99,7 @@ void Screen::scroll_down(uint16_t lines) {
 }
 
 void Screen::new_line(bool is_wrap) {
-  (void)is_wrap;
+  if (!is_wrap) wrap_next_ = false;
   if (cursor_y_ + 1 < height_) {
     ++cursor_y_;
   } else {
@@ -108,8 +114,10 @@ int Screen::insert_cell(std::vector<Cell>& grid, uint16_t x, uint16_t y,
   return 1;
 }
 
-void Screen::put_char(const Cell& cell) {
-  if (wrap_next_) {
+void Screen::put_char(const Cell& cell, uint8_t cell_width) {
+  const uint16_t span =
+      std::min<uint16_t>(std::max<uint16_t>(cell_width, 1), width_);
+  if (wrap_next_ || cursor_x_ + span > width_) {
     wrap_next_ = false;
     cursor_x_ = 0;
     cursor_y_++;
@@ -120,13 +128,22 @@ void Screen::put_char(const Cell& cell) {
     active_grid_[calc_index(0, cursor_y_)].add_flag(CellFlags::WRAP);
   }
 
-  uint32_t idx = calc_index(cursor_x_, cursor_y_);
-  active_grid_[idx] = cell;
+  Cell leading_cell = cell;
+  if (span > 1) leading_cell.add_flag(CellFlags::WIDE_CHAR);
+  active_grid_[calc_index(cursor_x_, cursor_y_)] = leading_cell;
 
-  if (cursor_x_ + 1 >= width_) {
+  for (uint16_t offset = 1; offset < span; ++offset) {
+    Cell spacer = cell;
+    spacer.c = U'\0';
+    spacer.add_flag(CellFlags::WIDE_CHAR_SPACER);
+    active_grid_[calc_index(cursor_x_ + offset, cursor_y_)] = spacer;
+  }
+
+  if (cursor_x_ + span >= width_) {
+    cursor_x_ = width_ - 1;
     wrap_next_ = true;
   } else {
-    cursor_x_++;
+    cursor_x_ += span;
   }
 }
 
