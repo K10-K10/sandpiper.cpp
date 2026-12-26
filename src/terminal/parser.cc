@@ -625,6 +625,22 @@ static std::string parse_osc7_cwd(const std::string& payload) {
   return path;
 }
 
+static std::string format_osc_color_response(std::uint32_t color) {
+  constexpr char hex[] = "0123456789abcdef";
+  std::string response = "\x1b]11;rgb:";
+  for (int shift = 16; shift >= 0; shift -= 8) {
+    const std::uint16_t component =
+        static_cast<std::uint16_t>((color >> shift) & 0xff) * 0x101;
+    response += hex[(component >> 12) & 0xf];
+    response += hex[(component >> 8) & 0xf];
+    response += hex[(component >> 4) & 0xf];
+    response += hex[component & 0xf];
+    if (shift != 0) response += '/';
+  }
+  response += "\x1b\\";
+  return response;
+}
+
 void sandpiper::terminal::Parser::handle_OSC(const std::string& opt,
                                              const std::string& value) {
   support::log.debug << "OSC handle op: " << opt << "val : " << value
@@ -638,6 +654,9 @@ void sandpiper::terminal::Parser::handle_OSC(const std::string& opt,
     sandpiper::ui::window.change_window_title(value);
   } else if (opt == "7") {
     sandpiper::ui::window.change_current_dir(parse_osc7_cwd(value));
+  } else if (opt == "11" && value == "?") {
+    parent_.write_input(
+        format_osc_color_response(sandpiper::ui::style::default_bg));
   } else {
     support::log.warning << "Unsupported OSC command:" << opt
                          << " val: " << value << std::endl;
