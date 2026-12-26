@@ -59,6 +59,8 @@ struct Row {
   bool is_continue = false;
 };
 
+enum class CursorStyle : uint8_t { BLOCK, UNDERLINE, BAR };
+
 class Screen {
  public:
   Screen(uint16_t width, uint16_t height)
@@ -87,6 +89,8 @@ class Screen {
   uint16_t cursor_y() const { return cursor_y_; }
   bool cursor_visible() const { return cursor_visible_; }
   void set_cursor_visible(bool visible) { cursor_visible_ = visible; }
+  CursorStyle cursor_style() const { return cursor_style_; }
+  void set_cursor_style(uint16_t style);
 
   uint8_t move_cursor(uint16_t x, uint16_t y);
   void move_cursor_rel(int32_t dx, int32_t dy);
@@ -126,6 +130,7 @@ class Screen {
   bool is_alt_screen = false;
   uint16_t cursor_x_ = 0, cursor_y_ = 0;
   bool cursor_visible_ = true;
+  CursorStyle cursor_style_ = CursorStyle::BAR;
   std::vector<Cell> active_grid_;
   std::deque<Row> scrollback_rows_;
   bool wrap_next_ = false;

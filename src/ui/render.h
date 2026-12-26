@@ -91,6 +91,8 @@ class Render {
   uint16_t cell_width_ = 0;
   uint8_t cell_height_ = 0, ascender_ = 0;
   uint8_t cursor_width_ = 1, cursor_height_ = 0;
+  sandpiper::terminal::CursorStyle cursor_style_ =
+      sandpiper::terminal::CursorStyle::BAR;
   bool has_selection_ = false;
   std::size_t selection_start_row_ = 0, selection_start_col_ = 0;
   std::size_t selection_end_row_ = 0, selection_end_col_ = 0;

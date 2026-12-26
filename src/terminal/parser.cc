@@ -141,6 +141,8 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
           current_state_ = sandpiper::terminal::parser::State::CSI;
           current_value_ = 0;
           has_current_value_ = false;
+          is_private_ = false;
+          csi_intermediate_ = '\0';
           values_.clear();
         } else if (ch == ']') {
           current_state_ = sandpiper::terminal::parser::State::OSC;
@@ -148,6 +150,12 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
           osc_payload_.clear();
           osc_escaped_ = false;
           osc_in_payload_ = false;
+        } else if (ch == '7') {
+          save_cursor_position();
+          current_state_ = sandpiper::terminal::parser::State::NORMAL;
+        } else if (ch == '8') {
+          restore_cursor_position();
+          current_state_ = sandpiper::terminal::parser::State::NORMAL;
         } else {
           current_state_ = sandpiper::terminal::parser::State::NORMAL;
         }
@@ -158,6 +166,7 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
           current_value_ = 0;
           values_.clear();
           this->is_private_ = false;
+          csi_intermediate_ = '\0';
         } else if (ch >= '0' && ch <= '9') {
           const std::uint16_t digit = ch - '0';
           if (current_value_ <= (UINT16_MAX - digit) / 10) {
@@ -170,6 +179,8 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
           current_value_ = 0;
         } else if (ch == '?') {
           this->is_private_ = true;
+        } else if (ch >= 0x20 && ch <= 0x2F) {
+          csi_intermediate_ = ch;
         } else if (ch >= 0x40 && ch <= 0x7E) {
           values_.push_back(current_value_);
           this->handle_CSI(ch, values_);
@@ -177,6 +188,7 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
           current_value_ = 0;
           values_.clear();
           this->is_private_ = false;
+          csi_intermediate_ = '\0';
         }
         break;
       case sandpiper::terminal::parser::State::OSC: {
@@ -220,6 +232,19 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
     }
   }
 }
+
+void sandpiper::terminal::Parser::save_cursor_position() {
+  saved_cursor_x_ = screen_.cursor_x();
+  saved_cursor_y_ = screen_.cursor_y();
+  has_saved_cursor_ = true;
+}
+
+void sandpiper::terminal::Parser::restore_cursor_position() {
+  if (has_saved_cursor_) {
+    screen_.move_cursor(saved_cursor_x_, saved_cursor_y_);
+  }
+}
+
 void sandpiper::terminal::Parser::handle_CSI(
     unsigned char command, const std::vector<std::uint16_t>& values) {
   auto get_param = [&](size_t index, uint16_t default_val = 1) -> uint16_t {
@@ -465,6 +490,47 @@ void sandpiper::terminal::Parser::handle_CSI(
       break;
     }
 
+    case 'p': {
+      if (csi_intermediate_ != '$') break;
+
+      for (const uint16_t mode : values) {
+        uint16_t status = 0;
+        if (is_private_ && (mode == 1000 || mode == 1006)) {
+          status = 2;
+        } else if (is_private_ && mode == 25) {
+          status = screen_.cursor_visible() ? 1 : 2;
+        }
+
+        std::string response = "\x1b[";
+        if (is_private_) response += '?';
+        response += std::to_string(mode) + ";" + std::to_string(status) + "$y";
+        parent_.write_input(response);
+      }
+      break;
+    }
+    case 'q': {
+      if (!is_private_ && csi_intermediate_ == ' ') {
+        const uint16_t style = values.empty() ? 0 : values[0];
+        screen_.set_cursor_style(style);
+      }
+      break;
+    }
+    case 's': {
+      if (!is_private_ && csi_intermediate_ == '\0' &&
+          (values.empty() || values[0] == 0)) {
+        save_cursor_position();
+      }
+      break;
+    }
+    case 'u': {
+      if (is_private_ && csi_intermediate_ == '\0') {
+        parent_.write_input("\x1b[?0u");
+      } else if (!is_private_ && csi_intermediate_ == '\0') {
+        restore_cursor_position();
+      }
+      break;
+    }
+
     case 't': {
       if (values.empty()) break;
       if (values[0] == 18) {
@@ -510,7 +576,7 @@ void sandpiper::terminal::Parser::handle_CSI(
 
     default:
       support::log.warning << "Unsupported CSI command:" << command
-                           << "args:" << values << std::endl;
+                           << " args:" << values << std::endl;
       break;
   }
 }

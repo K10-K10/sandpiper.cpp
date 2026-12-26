@@ -272,6 +272,7 @@ void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen,
   const auto& scrollback = screen.scrollback_rows();
   const uint16_t columns = screen.width();
   const uint16_t rows = screen.height();
+  cursor_style_ = screen.cursor_style();
 
   scrollback_offset = std::min(scrollback_offset, scrollback.size());
   const size_t first_line = scrollback.size() - scrollback_offset;
@@ -435,11 +436,23 @@ void sandpiper::ui::Render::draw_char(const sandpiper::terminal::Cell& cell,
     if (!is_cursor_cell) return;
     float left = static_cast<float>(col * cell_width_);
     float top = static_cast<float>(row * cell_height_);
-    this->draw_line(left + 1.0f, top + 1.0f, left + 1.0f,
-                    top + cursor_height_ - 1.0f,
-                    sandpiper::ui::style::base_colour(
-                        sandpiper::ui::style::BaseColour::Cyan),
-                    cursor_width_);
+    const uint32_t color = sandpiper::ui::style::base_colour(
+        sandpiper::ui::style::BaseColour::Cyan);
+    if (cursor_style_ == sandpiper::terminal::CursorStyle::UNDERLINE) {
+      this->draw_line(left + 1.0f, top + cursor_height_ - 2.0f,
+                      left + cell_width_ - 1.0f, top + cursor_height_ - 2.0f,
+                      color, cursor_width_);
+    } else if (cursor_style_ == sandpiper::terminal::CursorStyle::BLOCK) {
+      const float right = left + cell_width_ - 1.0f;
+      const float bottom = top + cursor_height_ - 1.0f;
+      this->draw_line(left + 1.0f, top + 1.0f, right, top + 1.0f, color);
+      this->draw_line(left + 1.0f, bottom, right, bottom, color);
+      this->draw_line(left + 1.0f, top + 1.0f, left + 1.0f, bottom, color);
+      this->draw_line(right, top + 1.0f, right, bottom, color);
+    } else {
+      this->draw_line(left + 1.0f, top + 1.0f, left + 1.0f,
+                      top + cursor_height_ - 1.0f, color, cursor_width_);
+    }
   };
 
   if (cell.c == U' ' || cell.c == 0 ||

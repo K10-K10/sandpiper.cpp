@@ -33,12 +33,15 @@ class Parser {
   void handle_CSI(unsigned char command,
                   const std::vector<std::uint16_t>& values);
   void handle_OSC(const std::string& command, const std::string& value);
+  void save_cursor_position();
+  void restore_cursor_position();
 
  private:
   parser::State current_state_ = parser::State::NORMAL;
   std::uint16_t current_value_ = 0;
   bool has_current_value_ = false;
   bool is_private_ = false;
+  unsigned char csi_intermediate_ = '\0';
   std::vector<std::uint16_t> values_;
   std::string osc_option_;
   std::string osc_payload_;
@@ -51,6 +54,9 @@ class Parser {
   uint32_t current_fg =
       sandpiper::ui::style::default_fg;  // continue previous #RRGGBB
   uint16_t current_flag = 0;
+  uint16_t saved_cursor_x_ = 0;
+  uint16_t saved_cursor_y_ = 0;
+  bool has_saved_cursor_ = false;
   sandpiper::terminal::Screen& screen_;
   sandpiper::pty::pty& parent_;
 };

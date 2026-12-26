@@ -30,6 +30,15 @@ int main() {
   std::cout << static_cast<char>(sc[0].c) << std::endl;
   screen.move_cursor(1, 2);
 
+  sandpiper::terminal::Screen alternate_screen(2, 4);
+  alternate_screen.move_cursor(1, 3);
+  alternate_screen.backup();
+  alternate_screen.resize(4, 2);
+  alternate_screen.recover();
+  assert(alternate_screen.active_grid().size() == 8);
+  alternate_screen.put_char(make_cell('R'));
+  assert(alternate_screen.at(1, 1).c == U'R');
+
   sandpiper::pty::pty parser_pty(4, 3);
   sandpiper::terminal::Parser parser(parser_pty.screen(), parser_pty);
   parser.feed("abcd");
@@ -52,6 +61,15 @@ int main() {
   assert(parser_pty.screen().cursor_x() == 1);
   parser.feed("\x1b[3d");
   assert(parser_pty.screen().cursor_y() == 2);
+  parser.feed("\x1b[0 q");
+  assert(parser_pty.screen().cursor_style() ==
+         sandpiper::terminal::CursorStyle::BLOCK);
+  parser.feed("\x1b[4 q");
+  assert(parser_pty.screen().cursor_style() ==
+         sandpiper::terminal::CursorStyle::UNDERLINE);
+  parser.feed("\x1b[2;3H\x1b[s\x1b[1;1H\x1b[u");
+  assert(parser_pty.screen().cursor_x() == 2);
+  assert(parser_pty.screen().cursor_y() == 1);
 
   sandpiper::pty::pty wide_pty(4, 2);
   sandpiper::terminal::Parser wide_parser(wide_pty.screen(), wide_pty);

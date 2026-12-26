@@ -29,6 +29,16 @@ uint8_t Screen::move_cursor(uint16_t x, uint16_t y) {
   return 0;
 }
 
+void Screen::set_cursor_style(uint16_t style) {
+  if (style <= 2) {
+    cursor_style_ = CursorStyle::BLOCK;
+  } else if (style <= 4) {
+    cursor_style_ = CursorStyle::UNDERLINE;
+  } else if (style <= 6) {
+    cursor_style_ = CursorStyle::BAR;
+  }
+}
+
 void Screen::move_cursor_rel(int32_t dx, int32_t dy) {
   wrap_next_ = false;
   int32_t nx = static_cast<int32_t>(cursor_x_) + dx;
@@ -204,15 +214,27 @@ void Screen::resize(uint16_t width, uint16_t height) {
   uint16_t new_w = std::max<uint16_t>(1, width);
   uint16_t new_h = std::max<uint16_t>(1, height);
 
-  std::vector<Cell> new_grid(static_cast<size_t>(new_w) * new_h, Cell());
-  uint16_t copy_w = std::min(width_, new_w);
-  uint16_t copy_h = std::min(height_, new_h);
-
-  for (uint16_t y = 0; y < copy_h; ++y) {
-    for (uint16_t x = 0; x < copy_w; ++x) {
-      new_grid[static_cast<size_t>(y) * new_w + x] =
-          active_grid_[calc_index(x, y)];
+  auto resize_grid = [&](const std::vector<Cell>& grid) {
+    std::vector<Cell> resized_grid(static_cast<size_t>(new_w) * new_h, Cell());
+    const uint16_t copy_w = std::min(width_, new_w);
+    const uint16_t copy_h = std::min(height_, new_h);
+    for (uint16_t y = 0; y < copy_h; ++y) {
+      const size_t old_row_start = static_cast<size_t>(y) * width_;
+      const size_t new_row_start = static_cast<size_t>(y) * new_w;
+      for (uint16_t x = 0; x < copy_w; ++x) {
+        const size_t old_index = old_row_start + x;
+        if (old_index >= grid.size()) break;
+        resized_grid[new_row_start + x] = grid[old_index];
+      }
     }
+    return resized_grid;
+  };
+
+  std::vector<Cell> new_grid = resize_grid(active_grid_);
+  if (is_alt_screen) {
+    save_active_grid_ = resize_grid(save_active_grid_);
+    save_cursor_x_ = std::min<uint16_t>(save_cursor_x_, new_w - 1);
+    save_cursor_y_ = std::min<uint16_t>(save_cursor_y_, new_h - 1);
   }
 
   width_ = new_w;
@@ -264,9 +286,8 @@ void Screen::recover() {
     this->is_alt_screen = false;
     this->active_grid_ = std::move(this->save_active_grid_);
     this->scrollback_rows_ = std::move(this->save_scrollback_rows_);
-    this->cursor_x_ = this->save_cursor_x_;
-    this->cursor_y_ = this->save_cursor_y_;
     this->cursor_visible_ = this->save_cursor_visible_;
+    move_cursor(this->save_cursor_x_, this->save_cursor_y_);
   }
 }
 
