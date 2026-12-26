@@ -434,8 +434,6 @@ void sandpiper::terminal::Parser::handle_CSI(
               std::uint32_t v = 8 + 10 * (idx - 232);
               this->current_fg = (v << 16) | (v << 8) | v;
             }
-            sandpiper::support::log.info << "256 colour palette val:" << values
-                                         << "fg: " << current_fg << std::endl;
             break;
           } else {
             break;
@@ -473,8 +471,6 @@ void sandpiper::terminal::Parser::handle_CSI(
               std::uint32_t v = 8 + 10 * (idx - 232);
               this->current_bg = (v << 16) | (v << 8) | v;
             }
-            sandpiper::support::log.info << "256 colour palette val:" << values
-                                         << "fg: " << current_bg << std::endl;
             break;
           } else {
             break;
