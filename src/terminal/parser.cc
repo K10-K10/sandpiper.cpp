@@ -144,9 +144,10 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
           values_.clear();
         } else if (ch == ']') {
           current_state_ = sandpiper::terminal::parser::State::OSC;
-          osc_option_ = '\0';
+          osc_option_.clear();
           osc_payload_.clear();
           osc_escaped_ = false;
+          osc_in_payload_ = false;
         } else {
           current_state_ = sandpiper::terminal::parser::State::NORMAL;
         }
@@ -178,37 +179,40 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
           this->is_private_ = false;
         }
         break;
-      case sandpiper::terminal::parser::State::OSC:
-        if (ch == '\x07' || ch == '\x9c') {
+      case sandpiper::terminal::parser::State::OSC: {
+        auto finish_osc = [&]() {
           this->handle_OSC(osc_option_, osc_payload_);
-          osc_option_ = '\0';
+          osc_option_.clear();
           osc_payload_.clear();
+          osc_in_payload_ = false;
           osc_escaped_ = false;
           current_state_ = sandpiper::terminal::parser::State::NORMAL;
+        };
+
+        if (ch == '\x07' || ch == '\x9c') {
+          finish_osc();
         } else if (ch == '\x1b') {
           osc_escaped_ = true;
         } else if (osc_escaped_) {
           if (ch == '\\') {
-            this->handle_OSC(osc_option_, osc_payload_);
-            osc_option_ = '\0';
-            osc_payload_.clear();
-            osc_escaped_ = false;
-            current_state_ = sandpiper::terminal::parser::State::NORMAL;
+            finish_osc();
           } else {
-            osc_payload_.push_back('\x1b');
             osc_escaped_ = false;
-            osc_payload_.push_back(static_cast<char>(ch));
+            auto& target = osc_in_payload_ ? osc_payload_ : osc_option_;
+            target.push_back('\x1b');
+            target.push_back(static_cast<char>(ch));
           }
-        } else if (osc_option_ == '\0' && ch == ';') {
-          osc_option_ = '\0';
-        } else if (osc_option_ == '\0') {
-          osc_option_ = ch;
-        } else if (osc_payload_.empty() && ch == ';') {
-          // The OSC payload starts after the command and separator.
+        } else if (!osc_in_payload_) {
+          if (ch == ';') {
+            osc_in_payload_ = true;
+          } else {
+            osc_option_.push_back(static_cast<char>(ch));
+          }
         } else {
           osc_payload_.push_back(static_cast<char>(ch));
         }
         break;
+      }
       default:
         sandpiper::support::log.warning << "Unsupported EscapeCode."
                                         << std::endl;
@@ -511,17 +515,47 @@ void sandpiper::terminal::Parser::handle_CSI(
   }
 }
 
-void sandpiper::terminal::Parser::handle_OSC(unsigned char opt,
+static std::string parse_osc7_cwd(const std::string& payload) {
+  constexpr std::string_view prefix = "file://";
+  if (payload.rfind(prefix, 0) != 0) return {};
+
+  const size_t path_pos = payload.find('/', prefix.size());
+  if (path_pos == std::string::npos) return {};
+
+  const std::string_view encoded_path(payload.data() + path_pos,
+                                      payload.size() - path_pos);
+
+  std::string path;
+  path.reserve(encoded_path.size());
+  for (size_t i = 0; i < encoded_path.size(); ++i) {
+    if (encoded_path[i] == '%' && i + 2 < encoded_path.size() &&
+        std::isxdigit(static_cast<unsigned char>(encoded_path[i + 1])) &&
+        std::isxdigit(static_cast<unsigned char>(encoded_path[i + 2]))) {
+      auto hex = [](char c) -> int {
+        if (c >= '0' && c <= '9') return c - '0';
+        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+        return c - 'A' + 10;
+      };
+      path.push_back(static_cast<char>((hex(encoded_path[i + 1]) << 4) |
+                                       hex(encoded_path[i + 2])));
+      i += 2;
+    } else {
+      path.push_back(encoded_path[i]);
+    }
+  }
+  return path;
+}
+
+void sandpiper::terminal::Parser::handle_OSC(const std::string& opt,
                                              const std::string& value) {
   support::log.debug << "OSC handle op: " << opt << "val : " << value
                      << std::endl;
-  switch (opt) {
-    case '2':
-      sandpiper::ui::window.change_window_title(value);
-      break;
-    default:
-      support::log.warning << "Unsupported OSC command:" << opt
-                           << " val: " << value << std::endl;
-      break;
+  if (opt == "2" || opt == "0") {
+    sandpiper::ui::window.change_window_title(value);
+  } else if (opt == "7") {
+    sandpiper::ui::window.set_current_dir(parse_osc7_cwd(value));
+  } else {
+    support::log.warning << "Unsupported OSC command:" << opt
+                         << " val: " << value << std::endl;
   }
 }

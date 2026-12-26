@@ -28,11 +28,15 @@ class Window {
     glfwSetWindowTitle(this->window_, title_);
   };
 
+  void set_current_dir(const std::string& s) { current_dir = s; }
+  std::string get_current_dir() { return current_dir; }
+
   GLFWwindow* window() { return this->window_; }
 
  private:
   int width_, height_;
   const char* title_;
+  std::string current_dir;
   GLFWwindow* window_ = nullptr;
 };
 
