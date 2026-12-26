@@ -24,11 +24,13 @@ class Window {
   void begin_frame();
   void end_frame();
   void change_window_title(const std::string& ntitle) {
-    const char* title_ = ntitle.data();
+    title_ = ntitle.data();
     glfwSetWindowTitle(this->window_, title_);
   };
 
-  void set_current_dir(const std::string& s) { current_dir = s; }
+  void change_icon_name(const std::string& nname) { icon_ = nname.data(); }
+
+  void change_current_dir(const std::string& s) { current_dir = s; }
   std::string get_current_dir() { return current_dir; }
 
   GLFWwindow* window() { return this->window_; }
@@ -36,6 +38,7 @@ class Window {
  private:
   int width_, height_;
   const char* title_;
+  const char* icon_;
   std::string current_dir;
   GLFWwindow* window_ = nullptr;
 };

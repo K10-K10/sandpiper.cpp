@@ -550,10 +550,15 @@ void sandpiper::terminal::Parser::handle_OSC(const std::string& opt,
                                              const std::string& value) {
   support::log.debug << "OSC handle op: " << opt << "val : " << value
                      << std::endl;
-  if (opt == "2" || opt == "0") {
+  if (opt == "0") {
+    sandpiper::ui::window.change_window_title(value);
+    sandpiper::ui::window.change_icon_name(value);
+  } else if (opt == "1") {
+    sandpiper::ui::window.change_icon_name(value);
+  } else if (opt == "2") {
     sandpiper::ui::window.change_window_title(value);
   } else if (opt == "7") {
-    sandpiper::ui::window.set_current_dir(parse_osc7_cwd(value));
+    sandpiper::ui::window.change_current_dir(parse_osc7_cwd(value));
   } else {
     support::log.warning << "Unsupported OSC command:" << opt
                          << " val: " << value << std::endl;
