@@ -91,7 +91,10 @@ class Screen {
   uint8_t move_cursor(uint16_t x, uint16_t y);
   void move_cursor_rel(int16_t dx, int16_t dy);
   void move_hol();
-  void carriage_return() { cursor_x_ = 0; }
+  void carriage_return() {
+    wrap_next_ = false;
+    cursor_x_ = 0;
+  }
   void backspace();
 
   void new_line(bool is_wrap = false);
@@ -125,6 +128,7 @@ class Screen {
   bool cursor_visible_ = true;
   std::vector<Cell> active_grid_;
   std::deque<Row> scrollback_rows_;
+  bool wrap_next_ = false;
 
   uint16_t save_cursor_x_ = 0, save_cursor_y_ = 0;
   bool save_cursor_visible_ = true;

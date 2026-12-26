@@ -109,11 +109,8 @@ int Screen::insert_cell(std::vector<Cell>& grid, uint16_t x, uint16_t y,
 }
 
 void Screen::put_char(const Cell& cell) {
-  uint32_t idx = calc_index(cursor_x_, cursor_y_);
-  active_grid_[idx] = cell;
-
-  cursor_x_++;
-  if (cursor_x_ >= width_) {
+  if (wrap_next_) {
+    wrap_next_ = false;
     cursor_x_ = 0;
     cursor_y_++;
     if (cursor_y_ >= height_) {
@@ -121,6 +118,15 @@ void Screen::put_char(const Cell& cell) {
       cursor_y_ = height_ - 1;
     }
     active_grid_[calc_index(0, cursor_y_)].add_flag(CellFlags::WRAP);
+  }
+
+  uint32_t idx = calc_index(cursor_x_, cursor_y_);
+  active_grid_[idx] = cell;
+
+  if (cursor_x_ + 1 >= width_) {
+    wrap_next_ = true;
+  } else {
+    cursor_x_++;
   }
 }
 
