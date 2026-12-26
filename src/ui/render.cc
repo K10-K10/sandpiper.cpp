@@ -245,6 +245,31 @@ void sandpiper::ui::Render::render(
       std::min<uint32_t>(win_width_ / cell_width_, UINT16_MAX));
   const uint16_t rows = static_cast<uint16_t>(
       std::min<uint32_t>(win_height_ / cell_height_, UINT16_MAX));
+  glUseProgram(this->shader_);
+
+  float L = 0.0f, R = static_cast<float>(this->win_width_);
+  float T = 0.0f, B = static_cast<float>(this->win_height_);
+  float ortho[16] = {
+      2.0f / (R - L),
+      0.0f,
+      0.0f,
+      0.0f,
+      0.0f,
+      2.0f / (T - B),
+      0.0f,
+      0.0f,
+      0.0f,
+      0.0f,
+      -1.0f,
+      0.0f,
+      -(R + L) / (R - L),
+      -(T + B) / (T - B),
+      0.0f,
+      1.0f,
+  };
+
+  glUniformMatrix4fv(glGetUniformLocation(shader_, "uProjection"), 1, GL_FALSE,
+                     ortho);
   for (uint16_t y = 0; y < rows; ++y) {
     for (uint16_t x = 0; x < columns; ++x) {
       const uint32_t index = static_cast<uint32_t>(y) * columns + x;
@@ -384,31 +409,6 @@ void sandpiper::ui::Render::draw_line(float x1, float y1, float x2, float y2,
 void sandpiper::ui::Render::draw_char(const sandpiper::terminal::Cell& cell,
                                       uint16_t col, uint16_t row,
                                       bool is_cursor_cell, bool is_selected) {
-  glUseProgram(this->shader_);
-
-  float L = 0.0f, R = static_cast<float>(this->win_width_);
-  float T = 0.0f, B = static_cast<float>(this->win_height_);
-  float ortho[16] = {
-      2.0f / (R - L),
-      0.0f,
-      0.0f,
-      0.0f,
-      0.0f,
-      2.0f / (T - B),
-      0.0f,
-      0.0f,
-      0.0f,
-      0.0f,
-      -1.0f,
-      0.0f,
-      -(R + L) / (R - L),
-      -(T + B) / (T - B),
-      0.0f,
-      1.0f,
-  };
-  glUniformMatrix4fv(glGetUniformLocation(shader_, "uProjection"), 1, GL_FALSE,
-                     ortho);
-
   float br = ((cell.bg >> 16) & 0xFF) / 255.0f;
   float bgr = ((cell.bg >> 8) & 0xFF) / 255.0f;
   float bb = (cell.bg & 0xFF) / 255.0f;
