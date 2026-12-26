@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "pty/pty_session.h"
+#include "terminal/parser.h"
 
 int main() {
   using sandpiper::terminal::Cell;
@@ -28,6 +29,36 @@ int main() {
   auto sc = screen.active_grid();
   std::cout << static_cast<char>(sc[0].c) << std::endl;
   screen.move_cursor(1, 2);
+
+  sandpiper::pty::pty parser_pty(4, 3);
+  sandpiper::terminal::Parser parser(parser_pty.screen(), parser_pty);
+  parser.feed("abcd");
+  parser.feed("\x1b[1D");
+  parser.feed("X");
+  assert(parser_pty.screen().at(2, 0).c == U'X');
+  assert(parser_pty.screen().at(3, 0).c == U'd');
+  parser.feed("\x1b[2;3H");
+  assert(parser_pty.screen().cursor_x() == 2);
+  assert(parser_pty.screen().cursor_y() == 1);
+  parser.feed("\x1b[0C");
+  assert(parser_pty.screen().cursor_x() == 3);
+  parser.feed("\x1b[3D");
+  assert(parser_pty.screen().cursor_x() == 0);
+  parser.feed("\x1b[65535C");
+  assert(parser_pty.screen().cursor_x() == 3);
+  parser.feed("\x1b[65535D");
+  assert(parser_pty.screen().cursor_x() == 0);
+  parser.feed("\x1b[2G");
+  assert(parser_pty.screen().cursor_x() == 1);
+  parser.feed("\x1b[3d");
+  assert(parser_pty.screen().cursor_y() == 2);
+
+  sandpiper::pty::pty wide_pty(4, 2);
+  sandpiper::terminal::Parser wide_parser(wide_pty.screen(), wide_pty);
+  wide_parser.feed("abcd\xE7\x95\x8C");
+  assert(wide_pty.screen().at(0, 1).c == U'\u754C');
+  assert(wide_pty.screen().at(0, 1).has_flag(CellFlags::WIDE_CHAR));
+  assert(wide_pty.screen().at(1, 1).has_flag(CellFlags::WIDE_CHAR_SPACER));
 
   sandpiper::pty::pty pty(90, 30);
   const int master_fd = pty.open("/bin/sh");
