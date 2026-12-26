@@ -1,6 +1,7 @@
 // copyright (c) 2026 K10-K10
 
 #include <algorithm>
+#include <chrono>
 #include <csignal>
 #include <cstddef>
 #include <cstdint>
@@ -274,9 +275,10 @@ void setup_input_callbacks(GLFWwindow* win) {
 }  // namespace
 
 int main() {
+  const auto initialization_start = std::chrono::steady_clock::now();
 #ifdef ENABLE_DEBUG
   sandpiper::support::log.set_logging_level(
-      sandpiper::support::logger::type::debug);
+      sandpiper::support::logger::type::info);
 #else
   sandpiper::support::log.activate_debug_print(false);
   sandpiper::support::log.set_logging_level(
@@ -385,6 +387,12 @@ int main() {
   sandpiper::support::log.debug << "window open. size(" << fb_width << ", "
                                 << fb_height << ") col:" << cols
                                 << " rows:" << rows << std::endl;
+  const auto initialization_elapsed =
+      std::chrono::duration_cast<std::chrono::microseconds>(
+          std::chrono::steady_clock::now() - initialization_start);
+  sandpiper::support::log.info
+      << "Initialization elapsed_us=" << initialization_elapsed.count()
+      << std::endl;
 
   while (sandpiper::ui::window.running()) {
     glfwWaitEventsTimeout(0.016);

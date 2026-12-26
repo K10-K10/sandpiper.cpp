@@ -11,12 +11,14 @@
 #include FT_FREETYPE_H
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <iostream>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
+#include "support/logger/logger.h"
 #include "terminal/screen.h"
 #include "ui/style.h"
 
@@ -268,6 +270,7 @@ void sandpiper::ui::Render::render(
 
 void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen,
                                    std::size_t scrollback_offset) {
+  const auto render_start = std::chrono::steady_clock::now();
   const auto& grid = screen.active_grid();
   const auto& scrollback = screen.scrollback_rows();
   const uint16_t columns = screen.width();
@@ -325,6 +328,11 @@ void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen,
                       true);
     }
   }
+  const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
+      std::chrono::steady_clock::now() - render_start);
+  sandpiper::support::log.info
+      << "Render::render columns=" << columns << " rows=" << rows
+      << " elapsed_us=" << elapsed.count() << std::endl;
 }
 
 void sandpiper::ui::Render::draw_line(float x1, float y1, float x2, float y2,

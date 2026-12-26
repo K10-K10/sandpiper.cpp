@@ -3,6 +3,7 @@
 #include "terminal/parser.h"
 
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -79,6 +80,7 @@ std::string escape_raw_bytes(std::string_view sv) {
 }
 
 void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
+  const auto parse_start = std::chrono::steady_clock::now();
   sandpiper::support::log.debug << "Feeded string: " << escape_raw_bytes(ptr)
                                 << std::endl;
   for (unsigned char ch : ptr) {
@@ -241,6 +243,11 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
         break;
     }
   }
+  const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
+      std::chrono::steady_clock::now() - parse_start);
+  sandpiper::support::log.info << "Parser::feed bytes=" << ptr.size()
+                               << " elapsed_us=" << elapsed.count()
+                               << std::endl;
 }
 
 void sandpiper::terminal::Parser::save_cursor_position() {
