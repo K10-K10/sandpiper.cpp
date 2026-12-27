@@ -13,6 +13,7 @@ add_subdirectory(src/support)
 add_subdirectory(src/ui)
 add_subdirectory(src/pty)
 add_subdirectory(src/terminal)
+add_subdirectory(src/sand-cli)
 
 option(ENABLE_TESTS "Enable tests" ON)
 if (ENABLE_TESTS)
@@ -42,20 +43,24 @@ if(NOT GIT_SHORT_HASH)
     set(GIT_SHORT_HASH "unknown")
 endif()
 
-target_compile_definitions(sandpiper PRIVATE
+target_compile_definitions(support PUBLIC
+    SANDPIPER_VERSION="${PROJECT_VERSION}"
+    CMAKE_VERSION_STR="${CMAKE_VERSION}"
+    GIT_SHORT_HASH="${GIT_SHORT_HASH}"
+)
+
+target_compile_definitions(support PUBLIC
     SANDPIPER_VERSION="${PROJECT_VERSION}"
     CMAKE_VERSION_STR="${CMAKE_VERSION}"
     GIT_SHORT_HASH="${GIT_SHORT_HASH}"
 )
 
 if (ENABLE_TESTS)
-    target_compile_definitions(sandpiper PRIVATE ENABLE_TESTS)
+    target_compile_definitions(support PUBLIC ENABLE_TESTS)
 endif()
 if (ENABLE_DEBUG)
-    target_compile_definitions(sandpiper PRIVATE ENABLE_DEBUG)
+    target_compile_definitions(support PUBLIC ENABLE_DEBUG)
 endif()
-
-add_subdirectory(src/sand-cli)
 
 target_include_directories(sandpiper PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
