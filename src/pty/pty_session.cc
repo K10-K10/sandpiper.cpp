@@ -13,6 +13,7 @@
 #include <iostream>
 #include <string_view>
 
+#include "command/command.h"
 #include "support/logger/logger.h"
 #include "terminal/parser.h"
 #include "terminal/screen.h"
@@ -131,11 +132,13 @@ int pty::close() {
 void sandpiper::pty::pty::write_input(const char* data, size_t len) {
   if (master_fd < 0 || len == 0) return;
 
+  bool handled_custom_command = false;
+
   for (size_t i = 0; i < len; ++i) {
     const char ch = data[i];
     if (ch == '\r' || ch == '\n') {
-      if (this->input_buffer_ == "sand-cli") {
-        // Call custom commands
+      if (sandpiper::command::exec(this->input_buffer_, this->parser_)) {
+        handled_custom_command = true;
       }
       this->input_buffer_.clear();
     } else if (ch == '\b' || ch == 0x7f) {
@@ -148,7 +151,12 @@ void sandpiper::pty::pty::write_input(const char* data, size_t len) {
       this->input_buffer_.push_back(ch);
     }
   }
-
+  if (handled_custom_command) {
+    const char cancel = '\x03';
+    ssize_t res = write(master_fd, &cancel, 1);
+    (void)res;
+    return;
+  }
   ssize_t res = write(master_fd, data, len);
   (void)res;
 }
