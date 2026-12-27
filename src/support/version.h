@@ -12,13 +12,12 @@ CMAKE_VERSION : CMake version (SemVer)
 BUILD_OPTION : build option (DEFAULT / DEBUG / TESTS)
 GLFW_VERSION : GLFW version (SemVer)
 GLFW_VERSION_STRING : GLFW details (expands to get_glfw_version_string())
-GLAD_VERSION : GLAD version (SemVer)
-FREETYPE_VERSION : FreeType version (SemVer)
-OPENGL_VERSION : OpenGL version (expands to get_opengl_version())
-AUTH_NAME : Author name ("K10-K10")
-LICENSE : License ("MIT")
-DATE : compiled date and time (string)
-COMMIT_HASH : git short commit hash (string)
+setenvwhen window opened.
+GLAD_VERSION : GLAD version (SemVer) FREETYPE_VERSION
+: FreeType version (SemVer) OPENGL_VERSION : OpenGL version (expands to
+get_opengl_version()) AUTH_NAME : Author name ("K10-K10") LICENSE : License
+("MIT") DATE : compiled date and time (string) COMMIT_HASH : git short commit
+hash (string)
 */
 
 #ifdef SANDPIPER_WITH_GRAPHICS

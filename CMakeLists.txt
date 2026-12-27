@@ -13,7 +13,6 @@ add_subdirectory(src/support)
 add_subdirectory(src/ui)
 add_subdirectory(src/pty)
 add_subdirectory(src/terminal)
-add_subdirectory(src/sand-cli)
 
 option(ENABLE_TESTS "Enable tests" ON)
 if (ENABLE_TESTS)
@@ -55,6 +54,8 @@ endif()
 if (ENABLE_DEBUG)
     target_compile_definitions(sandpiper PRIVATE ENABLE_DEBUG)
 endif()
+
+add_subdirectory(src/sand-cli)
 
 target_include_directories(sandpiper PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include

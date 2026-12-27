@@ -1,10 +1,15 @@
 // copyright (c) 2026 K10-K10
 
+#ifndef SANDPIPER_WITH_GRAPHICS
+#define SANDPIPER_WITH_GRAPHICS
+#endif
+
 #include <algorithm>
 #include <chrono>
 #include <csignal>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <iostream>
 #include <string>
 #include <utility>
@@ -12,11 +17,12 @@
 
 #include "pty/pty_session.h"
 #include "support/logger/logger.h"
+#include "support/version.h"
 #include "ui/render.h"
 #include "ui/window.h"
 
 constexpr const char* FONT_PATH =
-    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf";
+    "/home/k10-k10/.local/share/fonts/3270NerdFontMono-Regular.ttf";
 
 namespace {
 
@@ -385,6 +391,9 @@ int main() {
     }
     c->needs_redraw |= c->scrollback_offset != previous_offset;
   });
+
+  setenv("SANDPIPER_GLFW_VERSION", std::string(GLFW_VERSION_STRING).c_str(), 1);
+  setenv("SANDPIPER_OPENGL_VERSION", std::string(OPENGL_VERSION).c_str(), 1);
 
   sandpiper::support::log.debug << "window open. size(" << fb_width << ", "
                                 << fb_height << ") col:" << cols
