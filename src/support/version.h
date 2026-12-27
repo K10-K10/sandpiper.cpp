@@ -1,5 +1,5 @@
-#ifndef SUPPORT_VERSION
-#define SUPPORT_VERSION
+#ifndef SRC_SUPPORT_VERSION_H_
+#define SRC_SUPPORT_VERSION_H_
 
 /*
 Definition list
