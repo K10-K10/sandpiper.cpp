@@ -9,11 +9,11 @@ if(ENABLE_DEBUG)
     message(STATUS "Debug mode enabled")
 endif()
 
-add_subdirectory(src/pty)
-add_subdirectory(src/ui)
-add_subdirectory(src/terminal)
 add_subdirectory(src/support)
+add_subdirectory(src/ui)
 add_subdirectory(src/command)
+add_subdirectory(src/pty)
+add_subdirectory(src/terminal)
 
 option(ENABLE_TESTS "Enable tests" ON)
 if (ENABLE_TESTS)
@@ -26,7 +26,7 @@ add_executable(sandpiper
     src/main.cc
 )
 
-target_link_libraries(sandpiper PRIVATE commands pty ui terminal support)
+target_link_libraries(sandpiper PRIVATE pty ui terminal support commands)
 
 find_package(Git QUIET)
 
@@ -48,6 +48,10 @@ target_compile_definitions(sandpiper PRIVATE
     CMAKE_VERSION_STR="${CMAKE_VERSION}"
     GIT_SHORT_HASH="${GIT_SHORT_HASH}"
 )
+target_compile_definitions(commands PRIVATE
+    SANDPIPER_VERSION="${PROJECT_VERSION}"
+    GIT_SHORT_HASH="${GIT_SHORT_HASH}"
+)
 
 if (ENABLE_TESTS)
     target_compile_definitions(sandpiper PRIVATE ENABLE_TESTS)
@@ -55,8 +59,6 @@ endif()
 if (ENABLE_DEBUG)
     target_compile_definitions(sandpiper PRIVATE ENABLE_DEBUG)
 endif()
-
-target_link_libraries(sandpiper PRIVATE pty ui terminal support)
 
 target_include_directories(sandpiper PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
