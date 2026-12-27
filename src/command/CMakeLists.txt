@@ -3,7 +3,6 @@ project(commands C CXX)
 
 add_library(commands STATIC
     command.cc
-    execute.cc
 )
 
 target_include_directories(commands PUBLIC
