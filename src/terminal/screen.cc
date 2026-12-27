@@ -298,24 +298,36 @@ void Screen::dump_debug_json(const std::string& path) const {
 void Screen::backup() {
   if (!this->is_alt_screen) {
     this->is_alt_screen = true;
-    this->save_active_grid_ = this->active_grid_;
-    this->save_scrollback_rows_ = this->scrollback_rows_;
+
+    this->save_active_grid_ = std::move(this->active_grid_);
+    this->save_scrollback_rows_ = std::move(this->scrollback_rows_);
+
+    this->active_grid_.clear();
+    this->active_grid_.resize(this->width_ * this->height_);
+    this->scrollback_rows_.clear();
+
     this->save_cursor_x_ = this->cursor_x_;
     this->save_cursor_y_ = this->cursor_y_;
     this->save_cursor_visible_ = this->cursor_visible_;
     this->save_cursor_style_ = this->cursor_style_;
+
+    move_cursor(0, 0);
   }
 }
 
 void Screen::recover() {
   if (this->is_alt_screen) {
     this->is_alt_screen = false;
+
     this->active_grid_ = std::move(this->save_active_grid_);
     this->scrollback_rows_ = std::move(this->save_scrollback_rows_);
+
+    this->save_active_grid_.clear();
+    this->save_scrollback_rows_.clear();
+
     this->cursor_visible_ = this->save_cursor_visible_;
     this->cursor_style_ = this->save_cursor_style_;
     move_cursor(this->save_cursor_x_, this->save_cursor_y_);
   }
 }
-
 }  // namespace sandpiper::terminal
