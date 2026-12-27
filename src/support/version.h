@@ -21,14 +21,14 @@ DATE : compiled date and time (string)
 COMMIT_HASH : git short commit hash (string)
 */
 
+#ifdef SANDPIPER_WITH_GRAPHICS
 // clang-format off
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
 // clang-format on
-
 #include <ft2build.h>
 #include FT_FREETYPE_H
-
+#endif
 #include <string_view>
 
 #define SANDPIPER_STR_HELPER(x) #x
@@ -81,6 +81,7 @@ inline constexpr std::string_view FREETYPE_VERSION =
 #undef SANDPIPER_STR
 #undef SANDPIPER_STR_HELPER
 
+#ifdef SANDPIPER_WITH_GRAPHICS
 inline std::string_view get_glfw_version_string() {
   return glfwGetVersionString();
 }
@@ -97,6 +98,7 @@ inline std::string_view get_opengl_version() {
 
 #ifndef OPENGL_VERSION
 #define OPENGL_VERSION ::sandpiper::support::get_opengl_version()
+#endif
 #endif
 
 inline constexpr std::string_view AUTH_NAME = "K10-K10";
