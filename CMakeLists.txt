@@ -7,7 +7,6 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 option(ENABLE_DEBUG "Enable debug mode" ON)
 if(ENABLE_DEBUG)
     message(STATUS "Debug mode enabled")
-    add_compile_definitions(ENABLE_DEBUG)
 endif()
 
 add_subdirectory(src/pty)
@@ -28,7 +27,14 @@ add_executable(sandpiper
 
 target_compile_definitions(sandpiper PRIVATE
     SANDPIPER_VERSION="${PROJECT_VERSION}"
+    CMAKE_VERSION_STR="${CMAKE_VERSION}"
 )
+if (ENABLE_TESTS)
+    target_compile_definitions(sandpiper PRIVATE ENABLE_TESTS)
+endif()
+if (ENABLE_DEBUG)
+    target_compile_definitions(sandpiper PRIVATE ENABLE_DEBUG)
+endif()
 
 target_link_libraries(sandpiper PRIVATE pty ui terminal support)
 
