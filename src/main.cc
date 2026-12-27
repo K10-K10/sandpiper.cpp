@@ -16,7 +16,7 @@
 #include "ui/window.h"
 
 constexpr const char* FONT_PATH =
-    "/home/k10-k10/.local/share/fonts/3270NerdFontMono-Regular.ttf";
+    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf";
 
 namespace {
 
@@ -277,11 +277,13 @@ void setup_input_callbacks(GLFWwindow* win) {
 int main() {
   const auto initialization_start = std::chrono::steady_clock::now();
 #ifdef ENABLE_DEBUG
-  sandpiper::support::log.set_logging_level(
+  sandpiper::support::log.set_print_logging_level(
+      sandpiper::support::logger::type::debug);
+  sandpiper::support::log.set_file_logging_level(
       sandpiper::support::logger::type::info);
 #else
   sandpiper::support::log.activate_debug_print(false);
-  sandpiper::support::log.set_logging_level(
+  sandpiper::support::log.set_file_logging_level(
       sandpiper::support::logger::type::info);
   sandpiper::support::log.activate_debug_file(true);
 #endif

@@ -32,7 +32,8 @@ class Logger {
     if (!this->is_exist_instance_) {
       activate_debug_print(flag_debug_print);
       activate_debug_file(flag_debug_file);
-      set_logging_level(logging_level);
+      set_print_logging_level(logging_level);
+      set_file_logging_level(logging_level);
       const char* home = std::getenv("HOME");
       if (home) {
         std::filesystem::path log_dir =
@@ -55,8 +56,11 @@ class Logger {
     this->is_activate_print_ = flag;
   }
   void activate_debug_file(bool flag = true) { this->is_activate_file_ = flag; }
-  void set_logging_level(sandpiper::support::logger::type type) {
-    this->logging_level_ = type;
+  void set_print_logging_level(sandpiper::support::logger::type type) {
+    this->p_logging_level_ = type;
+  }
+  void set_file_logging_level(sandpiper::support::logger::type type) {
+    this->f_logging_level_ = type;
   }
 
  private:
@@ -130,7 +134,9 @@ class Logger {
     std::string message;
   };
   std::ofstream ofs_;
-  sandpiper::support::logger::type logging_level_ =
+  sandpiper::support::logger::type p_logging_level_ =
+      sandpiper::support::logger::type::info;
+  sandpiper::support::logger::type f_logging_level_ =
       sandpiper::support::logger::type::info;
   bool is_activate_print_ = true, is_activate_file_ = true;
 

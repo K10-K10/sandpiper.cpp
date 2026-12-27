@@ -1,6 +1,7 @@
 // copyright (c) 2026 K10-K10
 #include "support/logger/logger.h"
 
+#include <algorithm>
 #include <chrono>
 #include <fstream>
 #include <iostream>
@@ -11,7 +12,8 @@ namespace sandpiper::support {
 void sandpiper::support::Logger::commit(sandpiper::support::logger::type type,
                                         const std::string& msg) {
   std::lock_guard<std::mutex> lock(this->mtx);
-  if (type < this->logging_level_ || msg.empty()) {
+  if (type < std::min(this->f_logging_level_, this->p_logging_level_) ||
+      msg.empty()) {
     return;
   }
   auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -34,12 +36,12 @@ void sandpiper::support::Logger::commit(sandpiper::support::logger::type type,
     type_name = "\e[31mERRO\e[0m";
     name = "ERRO";
   }
-  if (this->is_activate_print_) {
+  if (this->is_activate_print_ && type >= this->p_logging_level_) {
     std::cout << "[" << std::put_time(tm_info, "%Y-%m-%d %H:%M:%S") << '.'
               << std::setfill('0') << std::setw(3) << remainder_ms << "]"
               << " [" << type_name << "] " << msg << std::endl;
   }
-  if (this->is_activate_file_) {
+  if (this->is_activate_file_ && type >= this->f_logging_level_) {
     if (this->ofs_.is_open()) {
       this->ofs_ << "[" << std::put_time(tm_info, "%Y-%m-%d %H:%M:%S") << '.'
                  << std::setfill('0') << std::setw(3) << remainder_ms << "]"
