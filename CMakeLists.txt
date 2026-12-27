@@ -13,6 +13,7 @@ add_subdirectory(src/pty)
 add_subdirectory(src/ui)
 add_subdirectory(src/terminal)
 add_subdirectory(src/support)
+add_subdirectory(src/command)
 
 option(ENABLE_TESTS "Enable tests" ON)
 if (ENABLE_TESTS)
@@ -24,6 +25,8 @@ endif()
 add_executable(sandpiper
     src/main.cc
 )
+
+target_link_libraries(sandpiper PRIVATE commands pty ui terminal support)
 
 find_package(Git QUIET)
 
