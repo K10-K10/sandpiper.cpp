@@ -11,9 +11,9 @@ endif()
 
 add_subdirectory(src/support)
 add_subdirectory(src/ui)
-add_subdirectory(src/command)
 add_subdirectory(src/pty)
 add_subdirectory(src/terminal)
+add_subdirectory(src/sand-cli)
 
 option(ENABLE_TESTS "Enable tests" ON)
 if (ENABLE_TESTS)
@@ -26,7 +26,7 @@ add_executable(sandpiper
     src/main.cc
 )
 
-target_link_libraries(sandpiper PRIVATE pty ui terminal support commands)
+target_link_libraries(sandpiper PRIVATE pty ui terminal support)
 
 find_package(Git QUIET)
 
@@ -46,10 +46,6 @@ endif()
 target_compile_definitions(sandpiper PRIVATE
     SANDPIPER_VERSION="${PROJECT_VERSION}"
     CMAKE_VERSION_STR="${CMAKE_VERSION}"
-    GIT_SHORT_HASH="${GIT_SHORT_HASH}"
-)
-target_compile_definitions(commands PRIVATE
-    SANDPIPER_VERSION="${PROJECT_VERSION}"
     GIT_SHORT_HASH="${GIT_SHORT_HASH}"
 )
 
