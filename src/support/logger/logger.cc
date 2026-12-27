@@ -9,6 +9,42 @@
 #include <string>
 
 namespace sandpiper::support {
+
+std::string escape_for_log(std::string_view input) {
+  std::ostringstream oss;
+  for (unsigned char ch : input) {
+    switch (ch) {
+      case '\r':
+        oss << "\\r";
+        break;
+      case '\n':
+        oss << "\\n";
+        break;
+      case '\t':
+        oss << "\\t";
+        break;
+      case '\b':
+        oss << "\\b";
+        break;
+      case '\\':
+        oss << "\\\\";
+        break;
+      default:
+        if (ch < 0x20 || ch == 0x7f) {
+          oss << "\\x" << std::hex << std::setw(2) << std::setfill('0')
+              << static_cast<int>(ch) << std::dec;
+        } else {
+          oss << static_cast<char>(ch);
+        }
+        break;
+    }
+  }
+  return oss.str();
+}
+
+}  // namespace sandpiper::support
+
+namespace sandpiper::support {
 void sandpiper::support::Logger::commit(sandpiper::support::logger::type type,
                                         const std::string& msg) {
   std::lock_guard<std::mutex> lock(this->mtx);

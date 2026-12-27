@@ -15,6 +15,8 @@
 #include <vector>
 
 namespace sandpiper::support {
+std::string escape_for_log(std::string_view input);
+
 namespace logger {
 enum class type : uint8_t {
   debug = 0,
