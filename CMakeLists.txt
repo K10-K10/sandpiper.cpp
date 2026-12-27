@@ -25,10 +25,27 @@ add_executable(sandpiper
     src/main.cc
 )
 
+find_package(Git QUIET)
+
+if(GIT_FOUND)
+    execute_process(
+        COMMAND ${GIT_EXECUTABLE} rev-parse --short HEAD
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+        OUTPUT_VARIABLE GIT_SHORT_HASH
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+    )
+endif()
+
+if(NOT GIT_SHORT_HASH)
+    set(GIT_SHORT_HASH "unknown")
+endif()
+
 target_compile_definitions(sandpiper PRIVATE
     SANDPIPER_VERSION="${PROJECT_VERSION}"
     CMAKE_VERSION_STR="${CMAKE_VERSION}"
+    GIT_SHORT_HASH="${GIT_SHORT_HASH}"
 )
+
 if (ENABLE_TESTS)
     target_compile_definitions(sandpiper PRIVATE ENABLE_TESTS)
 endif()

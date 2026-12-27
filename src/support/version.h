@@ -1,6 +1,26 @@
 #ifndef SUPPORT_VERSION
 #define SUPPORT_VERSION
 
+/*
+Definition list
+
+VERSION : application version (CalVer)
+CPP_VERSION : C++ standard version (Predefined macro value)
+CPP_STANDARD_NAME : C++ standard name (C++YY)
+COMPILER : C++ compiler (string)
+CMAKE_VERSION : CMake version (SemVer)
+BUILD_OPTION : build option (DEFAULT / DEBUG / TESTS)
+GLFW_VERSION : GLFW version (SemVer)
+GLFW_VERSION_STRING : GLFW details (expands to get_glfw_version_string())
+GLAD_VERSION : GLAD version (SemVer)
+FREETYPE_VERSION : FreeType version (SemVer)
+OPENGL_VERSION : OpenGL version (expands to get_opengl_version())
+AUTH_NAME : Author name ("K10-K10")
+LICENSE : License ("MIT")
+DATE : compiled date and time (string)
+COMMIT_HASH : git short commit hash (string)
+*/
+
 // clang-format off
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
@@ -22,6 +42,7 @@ namespace sandpiper::support {
 inline constexpr std::string_view VERSION = SANDPIPER_VERSION;
 
 inline constexpr long CPP_VERSION = __cplusplus;
+
 inline constexpr std::string_view CPP_STANDARD_NAME =
 #if __cplusplus >= 202302L
     "C++23";
@@ -64,14 +85,51 @@ inline std::string_view get_glfw_version_string() {
   return glfwGetVersionString();
 }
 
+#ifndef GLFW_VERSION_STRING
+#define GLFW_VERSION_STRING ::sandpiper::support::get_glfw_version_string()
+#endif
+
 inline std::string_view get_opengl_version() {
   const GLubyte* ver = glGetString(GL_VERSION);
   if (!ver) return "unknown";
   return reinterpret_cast<const char*>(ver);
 }
 
+#ifndef OPENGL_VERSION
+#define OPENGL_VERSION ::sandpiper::support::get_opengl_version()
+#endif
+
 inline constexpr std::string_view AUTH_NAME = "K10-K10";
 inline constexpr std::string_view LICENSE = "MIT";
 
+#if defined(ENABLE_DEBUG) && defined(ENABLE_TESTS)
+inline constexpr std::string_view BUILD_OPTION = "DEBUG TESTS";
+#elif defined(ENABLE_DEBUG)
+inline constexpr std::string_view BUILD_OPTION = "DEBUG";
+#elif defined(ENABLE_TESTS)
+inline constexpr std::string_view BUILD_OPTION = "TESTS";
+#else
+inline constexpr std::string_view BUILD_OPTION = "DEFAULT";
+#endif
+
+inline constexpr std::string_view COMPILER =
+#if defined(__clang__)
+    "Clang";
+#elif defined(__GNUC__)
+    "GCC";
+#elif defined(_MSC_VER)
+    "MSVC";
+#else
+    "Unknown";
+#endif
+
+inline constexpr std::string_view DATE = __DATE__ " " __TIME__;
+
+#ifndef GIT_SHORT_HASH
+#define GIT_SHORT_HASH "unknown"
+#endif
+inline constexpr std::string_view COMMIT_HASH = GIT_SHORT_HASH;
+
 }  // namespace sandpiper::support
+
 #endif
