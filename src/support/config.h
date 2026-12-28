@@ -3,7 +3,7 @@
 #ifndef SRC_PTY_READ_CONFIG_H_
 #define SRC_PTY_READ_CONFIG_H_
 
-#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 
@@ -37,8 +37,6 @@ struct Config {
   WindowConfig window;
   TerminalConfig terminal;
   ColorConfig colors;
-
-  static Config load();
 };
 }  // namespace sandpiper::config
 

@@ -3,6 +3,7 @@ project(support CXX)
 
 add_library(support STATIC
     logger/logger.cc
+    config.cc
 )
 
 target_include_directories(support PUBLIC
