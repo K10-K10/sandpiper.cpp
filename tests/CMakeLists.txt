@@ -5,8 +5,6 @@ add_executable(sandpiper_test
   test.cpp
 )
 
-set_target_properties(sandpiper_test PROPERTIES OUTPUT_NAME "test")
-
 target_link_libraries(sandpiper_test PRIVATE
   pty
   ui
