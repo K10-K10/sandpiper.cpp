@@ -2,8 +2,10 @@
 
 #include "support/config.h"
 
+#include <array>
 #include <cctype>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -93,13 +95,34 @@ void update_config(const std::pair<std::string, std::string>& val,
       config.colors.theme = value;
     } else {
       sandpiper::support::log.warning
-          << "Config error: unregistered configuration." << std::endl;
+          << "Configuration error: unregistered configuration." << std::endl;
     }
   } catch (const std::exception& e) {
     sandpiper::support::log.warning
-        << "Config error: unregistered configuration '" << key << "'"
+        << "Configuration error: unregistered configuration '" << key << "'"
         << std::endl;
   }
+}
+
+bool exist_font_path(const std::string& path) {
+  return (std::filesystem::is_regular_file(path));
+}
+
+std::string get_default_mono_font_path() {
+  std::array<char, 256> buffer;
+  std::string result;
+  FILE* pipe = popen("fc-match -f \"%{file}\\n\" monospace", "r");
+  if (!pipe) {
+    return "";
+  }
+  while (fgets(buffer.data(), buffer.size(), pipe) != nullptr) {
+    result += buffer.data();
+  }
+  pclose(pipe);
+  if (!result.empty() && result.back() == '\n') {
+    result.pop_back();
+  }
+  return result;
 }
 
 namespace sandpiper::config {
@@ -186,6 +209,29 @@ std::string format_all(const Config& config) {
 }
 }  // namespace sandpiper::config
 
+void sandpiper::config::check_config(sandpiper::config::Config& config) {
+  if (config.font.size <= 1) {
+    sandpiper::support::log.warning
+        << "Configuration error: font_size must be 1 or greater." << std::endl;
+    config.font.size = 16;
+  }
+  if (!exist_font_path(config.font.path)) {
+    sandpiper::support::log.warning
+        << "Configuration error: The specified font_path does not exist."
+        << std::endl;
+    config.font.path = get_default_mono_font_path();
+  }
+  if (!config.font.fallback_path.empty() &&
+      !exist_font_path(config.font.fallback_path)) {
+    sandpiper::support::log.warning << "Configuration error: The specified "
+                                       "font_fallback_path does not exist. The "
+                                       "value cleared."
+                                    << std::endl;
+    config.font.fallback_path.clear();
+  }
+  // TODO: impl continue
+}
+
 sandpiper::config::Config sandpiper::config::load() {
   const char* home = std::getenv("HOME");
   if (!home) {
@@ -216,5 +262,6 @@ sandpiper::config::Config sandpiper::config::load() {
     if (val.first.empty()) continue;
     update_config(val, config);
   }
+  check_config(config);
   return config;
 }

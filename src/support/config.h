@@ -42,6 +42,7 @@ struct Config {
 };
 
 Config load();
+void check_config(sandpiper::config::Config&);
 
 bool set_value(Config& config, std::string_view key, std::string_view value);
 
