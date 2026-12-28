@@ -9,7 +9,7 @@
 
 namespace sandpiper::config {
 struct FontConfig {
-  std::string path = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf";
+  std::string path = "";
   std::string fallback_path = "";
   uint16_t size = 16;
 };
@@ -38,6 +38,9 @@ struct Config {
   TerminalConfig terminal;
   ColorConfig colors;
 };
+
+Config load();
+
 }  // namespace sandpiper::config
 
 #endif  // SRC_PTY_READ_CONFIG_H_

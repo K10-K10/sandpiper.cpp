@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "pty/pty_session.h"
+#include "support/config.h"
 #include "support/logger/logger.h"
 #include "support/version.h"
 #include "ui/render.h"
@@ -296,9 +297,10 @@ int main() {
   sandpiper::support::log.info << "start" << std::endl;
   sandpiper::ui::Render render;
   sandpiper::ui::window.open_window();
+  sandpiper::config::Config config = sandpiper::config::load();
   int fb_width = 0, fb_height = 0;
   glfwGetFramebufferSize(sandpiper::ui::window.window(), &fb_width, &fb_height);
-  render.setup(FONT_PATH, 16, fb_width, fb_height);
+  render.setup(config.font.path, config.font.size, fb_width, fb_height);
 
   setenv("SANDPIPER_GLFW_VERSION", std::string(GLFW_VERSION_STRING).c_str(), 1);
   setenv("SANDPIPER_OPENGL_VERSION", std::string(OPENGL_VERSION).c_str(), 1);
