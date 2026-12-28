@@ -79,12 +79,24 @@ class Render {
                  uint16_t row, bool is_cursor_cell = false,
                  bool is_selected = false);
   const Glyph& get_glyph(char32_t c);
+  void begin_frame_batch();
+  void flush_frame_batch();
+  void append_background(uint16_t col, uint16_t row, uint32_t color);
+  void append_text(const Glyph& glyph, uint16_t col, uint16_t row,
+                   uint32_t color, bool wide);
+  void record_cursor(uint16_t col, uint16_t row);
+  void draw_pending_cursor();
 
  private:
   FT_Library ft_ = nullptr;
   FT_Face face_ = nullptr;
   std::unordered_map<char32_t, Glyph> glyphs_;
   GLuint shader_ = 0, vao_ = 0, vbo_ = 0;
+  GLint projection_location_ = -1;
+  GLint text_location_ = -1;
+  GLint text_color_location_ = -1;
+  GLint bg_color_location_ = -1;
+  GLint is_background_location_ = -1;
   std::string font_path_;
   uint8_t font_size_;
   uint16_t win_width_, win_height_;
@@ -96,6 +108,25 @@ class Render {
   bool has_selection_ = false;
   std::size_t selection_start_row_ = 0, selection_start_col_ = 0;
   std::size_t selection_end_row_ = 0, selection_end_col_ = 0;
+  bool pending_cursor_ = false;
+  uint16_t pending_cursor_col_ = 0, pending_cursor_row_ = 0;
+
+  struct TextBatchKey {
+    GLuint texture_id;
+    uint32_t fg;
+    bool operator==(const TextBatchKey& other) const {
+      return texture_id == other.texture_id && fg == other.fg;
+    }
+  };
+  struct TextBatchHash {
+    size_t operator()(const TextBatchKey& key) const {
+      return static_cast<size_t>(key.texture_id) * 16777619u ^
+             static_cast<size_t>(key.fg);
+    }
+  };
+  std::unordered_map<uint32_t, std::vector<float>> background_batches_;
+  std::unordered_map<TextBatchKey, std::vector<float>, TextBatchHash>
+      text_batches_;
 };
 }  // namespace sandpiper::ui
 
