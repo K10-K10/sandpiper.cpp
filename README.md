@@ -52,6 +52,16 @@ cmake --build build
 ./build/sandpiper
 ```
 
+## Built-in commands
+
+In the terminal window, run `sand-cli` to see the available commands:
+
+```text
+sand-cli help
+sand-cli version
+sand-cli logo
+```
+
 ## Third-party libraries
 
 - [CMake](https://cmake.org/)
