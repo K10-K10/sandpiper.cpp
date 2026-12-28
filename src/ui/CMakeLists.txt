@@ -9,7 +9,6 @@ add_library(ui STATIC
     ${CMAKE_SOURCE_DIR}/external/glad/src/gl.c
     window.cc
     render.cc
-    font.cc
     style.cc
 )
 
