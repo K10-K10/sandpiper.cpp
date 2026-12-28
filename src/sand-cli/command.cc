@@ -4,6 +4,7 @@
 #include <string>
 #include <string_view>
 
+#include "support/config.h"
 #include "support/version.h"
 
 int sandpiper::sand_cli::version() {
@@ -37,6 +38,12 @@ int sandpiper::sand_cli::help() {
 
 int sandpiper::sand_cli::sand_logo() { return 0; }
 
+int sandpiper::sand_cli::read_config() {
+  std::cout << sandpiper::config::format_all(sandpiper::config::load())
+            << std::endl;
+  return 0;
+};
+
 int sandpiper::sand_cli::exec(std::string_view input) {
   while (!input.empty() && (input.front() == ' ' || input.front() == '\t')) {
     input.remove_prefix(1);
@@ -61,6 +68,10 @@ int sandpiper::sand_cli::exec(std::string_view input) {
   }
   if (args == "--help" || args == "-h") {
     sandpiper::sand_cli::help();
+    return 0;
+  }
+  if (args == "--show-config") {
+    sandpiper::sand_cli::read_config();
     return 0;
   } else {
     sandpiper::sand_cli::help();

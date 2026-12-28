@@ -1,13 +1,15 @@
 // copyright (c) 2026 K10-K10
 
-#ifndef SRC_PTY_READ_CONFIG_H_
-#define SRC_PTY_READ_CONFIG_H_
+#ifndef SRC_SUPPORT_CONFIG_CONFIG_H_
+#define SRC_SUPPORT_CONFIG_CONFIG_H_
 
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <string_view>
 
 namespace sandpiper::config {
+
 struct FontConfig {
   std::string path = "";
   std::string fallback_path = "";
@@ -41,6 +43,12 @@ struct Config {
 
 Config load();
 
+bool set_value(Config& config, std::string_view key, std::string_view value);
+
+std::string get_value(const Config& config, std::string_view key);
+
+std::string format_all(const Config& config);
+
 }  // namespace sandpiper::config
 
-#endif  // SRC_PTY_READ_CONFIG_H_
+#endif  // SRC_SUPPORT_CONFIG_CONFIG_H_
