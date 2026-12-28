@@ -1,5 +1,6 @@
 #include "sand-cli/command.h"
 
+#include <cstdlib>
 #include <iostream>
 #include <string>
 #include <string_view>
@@ -44,6 +45,11 @@ int sandpiper::sand_cli::read_config() {
   return 0;
 };
 
+int sandpiper::sand_cli::show_font_list() {
+  std::system("fc-list :mono family file");
+  return 0;
+}
+
 int sandpiper::sand_cli::exec(std::string_view input) {
   while (!input.empty() && (input.front() == ' ' || input.front() == '\t')) {
     input.remove_prefix(1);
@@ -72,6 +78,10 @@ int sandpiper::sand_cli::exec(std::string_view input) {
   }
   if (args == "--show-config") {
     sandpiper::sand_cli::read_config();
+    return 0;
+  }
+  if (args == "--list-fonts") {
+    sandpiper::sand_cli::show_font_list();
     return 0;
   } else {
     sandpiper::sand_cli::help();
