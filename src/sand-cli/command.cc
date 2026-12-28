@@ -1,3 +1,5 @@
+// copyright (c) 2026 K10-K10
+
 #include "sand-cli/command.h"
 
 #include <cstdlib>
@@ -43,7 +45,7 @@ int sandpiper::sand_cli::read_config() {
   std::cout << sandpiper::config::format_all(sandpiper::config::load())
             << std::endl;
   return 0;
-};
+}
 
 int sandpiper::sand_cli::show_font_list() {
   std::system("fc-list :mono family file");

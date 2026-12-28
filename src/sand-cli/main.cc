@@ -1,7 +1,9 @@
+// copyright (c) 2026 K10-K10
+
 #include <iostream>
 #include <string>
 
-#include "command.h"
+#include "sand-cli/command.h"
 
 int main(int argc, char* argv[]) {
   std::string input = "sand-cli";

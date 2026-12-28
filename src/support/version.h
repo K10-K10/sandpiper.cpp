@@ -1,3 +1,5 @@
+// copyright (c) 2026 K10-K10
+
 #ifndef SRC_SUPPORT_VERSION_H_
 #define SRC_SUPPORT_VERSION_H_
 
@@ -40,7 +42,7 @@ namespace sandpiper::support {
 #endif
 inline constexpr std::string_view VERSION = SANDPIPER_VERSION;
 
-inline constexpr long CPP_VERSION = __cplusplus;
+inline constexpr int16_t CPP_VERSION = __cplusplus;
 
 inline constexpr std::string_view CPP_STANDARD_NAME =
 #if __cplusplus >= 202302L
@@ -72,8 +74,7 @@ inline constexpr std::string_view GLFW_VERSION = "unknown";
 #endif
 
 #ifdef GLAD_GENERATOR_VERSION
-inline constexpr std::string_view GLAD_VERSION =
-    GLAD_GENERATOR_VERSION;
+inline constexpr std::string_view GLAD_VERSION = GLAD_GENERATOR_VERSION;
 #else
 inline constexpr std::string_view GLAD_VERSION = "unknown";
 #endif
@@ -143,4 +144,4 @@ inline constexpr std::string_view COMMIT_HASH = GIT_SHORT_HASH;
 
 }  // namespace sandpiper::support
 
-#endif
+#endif  // SRC_SUPPORT_VERSION_H_

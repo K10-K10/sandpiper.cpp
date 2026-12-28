@@ -1,7 +1,7 @@
 // copyright (c) 2026 K10-K10
 
-#ifndef SRC_SUPPORT_CONFIG_CONFIG_H_
-#define SRC_SUPPORT_CONFIG_CONFIG_H_
+#ifndef SRC_SUPPORT_CONFIG_H_
+#define SRC_SUPPORT_CONFIG_H_
 
 #include <cstddef>
 #include <cstdint>
@@ -52,4 +52,4 @@ std::string format_all(const Config& config);
 
 }  // namespace sandpiper::config
 
-#endif  // SRC_SUPPORT_CONFIG_CONFIG_H_
+#endif  // SRC_SUPPORT_CONFIG_H_
