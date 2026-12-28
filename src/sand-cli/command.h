@@ -5,7 +5,7 @@
 
 namespace sandpiper::sand_cli {
 
-bool exec(std::string_view command);
+int exec(std::string_view command);
 
 int sand_logo();
 int version();

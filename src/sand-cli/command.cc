@@ -7,11 +7,25 @@
 #include "support/version.h"
 
 int sandpiper::sand_cli::version() {
+  const char* gl_ver = std::getenv("SANDPIPER_OPENGL_VERSION");
   std::string output =
       "Sandpiper " + std::string(sandpiper::support::VERSION) + "\n" +
-      "Made by " + std::string(sandpiper::support::AUTH_NAME) + "\n\n" +
+      "Made by " + std::string(sandpiper::support::AUTH_NAME) + "\n" +
+      "License: " + std::string(sandpiper::support::LICENSE) + "\n\n" +
       "BUILD\n" + "  - Build at: " + std::string(sandpiper::support::DATE) +
-      " (" + std::string(sandpiper::support::COMMIT_HASH) + ")";
+      " (" + std::string(sandpiper::support::COMMIT_HASH) + ")\n" +
+      "  - Option: " + std::string(sandpiper::support::BUILD_OPTION) + "\n" +
+      "  - Compiler: " + std::string(sandpiper::support::COMPILER) + " (" +
+      std::string(sandpiper::support::CPP_STANDARD_NAME) + ")\n" +
+      "  - CMake: " + std::string(sandpiper::support::CMAKE_VERSION) + "\n\n" +
+      "GRAPHICS\n" + "  - OpenGL: " +
+      (gl_ver && *gl_ver ? gl_ver
+                         : "runtime version (available after a window "
+                           "opens)") +
+      "\n" + "  - GLFW: " + std::string(sandpiper::support::GLFW_VERSION) +
+      "\n" + "  - GLAD: " + std::string(sandpiper::support::GLAD_VERSION) +
+      "\n" +
+      "  - FreeType: " + std::string(sandpiper::support::FREETYPE_VERSION);
   std::cout << output << '\n';
   return 0;
 }
@@ -23,14 +37,14 @@ int sandpiper::sand_cli::help() {
 
 int sandpiper::sand_cli::sand_logo() { return 0; }
 
-bool sandpiper::sand_cli::exec(std::string_view input) {
+int sandpiper::sand_cli::exec(std::string_view input) {
   while (!input.empty() && (input.front() == ' ' || input.front() == '\t')) {
     input.remove_prefix(1);
   }
   while (!input.empty() && (input.back() == ' ' || input.back() == '\t')) {
     input.remove_suffix(1);
   }
-  if (input.empty()) return false;
+  if (input.empty()) return 1;
 
   const size_t space_pos = input.find_first_of(" \t");
 
@@ -39,13 +53,13 @@ bool sandpiper::sand_cli::exec(std::string_view input) {
 
   if (args.empty()) {
     sandpiper::sand_cli::help();
-    return true;
+    return 0;
   }
   if (args == "--version" || args == "-v") {
     sandpiper::sand_cli::version();
-    return true;
+    return 0;
   } else {
     sandpiper::sand_cli::help();
-    return true;
+    return 1;
   }
 }

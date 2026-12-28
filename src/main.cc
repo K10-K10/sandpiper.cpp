@@ -300,6 +300,9 @@ int main() {
   glfwGetFramebufferSize(sandpiper::ui::window.window(), &fb_width, &fb_height);
   render.setup(FONT_PATH, 16, fb_width, fb_height);
 
+  setenv("SANDPIPER_GLFW_VERSION", std::string(GLFW_VERSION_STRING).c_str(), 1);
+  setenv("SANDPIPER_OPENGL_VERSION", std::string(OPENGL_VERSION).c_str(), 1);
+
   uint16_t cols = std::max(1, fb_width / static_cast<int>(render.cell_width()));
   uint16_t rows =
       std::max(1, fb_height / static_cast<int>(render.cell_height()));
@@ -391,9 +394,6 @@ int main() {
     }
     c->needs_redraw |= c->scrollback_offset != previous_offset;
   });
-
-  setenv("SANDPIPER_GLFW_VERSION", std::string(GLFW_VERSION_STRING).c_str(), 1);
-  setenv("SANDPIPER_OPENGL_VERSION", std::string(OPENGL_VERSION).c_str(), 1);
 
   sandpiper::support::log.debug << "window open. size(" << fb_width << ", "
                                 << fb_height << ") col:" << cols

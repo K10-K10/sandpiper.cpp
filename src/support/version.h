@@ -62,20 +62,30 @@ inline constexpr std::string_view CPP_STANDARD_NAME =
 #endif
 inline constexpr std::string_view CMAKE_VERSION = CMAKE_VERSION_STR;
 
+#if defined(GLFW_VERSION_MAJOR) && defined(GLFW_VERSION_MINOR) && \
+    defined(GLFW_VERSION_REVISION)
 inline constexpr std::string_view GLFW_VERSION =
     SANDPIPER_STR(GLFW_VERSION_MAJOR) "." SANDPIPER_STR(
         GLFW_VERSION_MINOR) "." SANDPIPER_STR(GLFW_VERSION_REVISION);
+#else
+inline constexpr std::string_view GLFW_VERSION = "unknown";
+#endif
 
 #ifdef GLAD_GENERATOR_VERSION
 inline constexpr std::string_view GLAD_VERSION =
-    SANDPIPER_STR(GLAD_GENERATOR_VERSION);
+    GLAD_GENERATOR_VERSION;
 #else
 inline constexpr std::string_view GLAD_VERSION = "unknown";
 #endif
 
+#if defined(FREETYPE_MAJOR) && defined(FREETYPE_MINOR) && \
+    defined(FREETYPE_PATCH)
 inline constexpr std::string_view FREETYPE_VERSION =
     SANDPIPER_STR(FREETYPE_MAJOR) "." SANDPIPER_STR(
         FREETYPE_MINOR) "." SANDPIPER_STR(FREETYPE_PATCH);
+#else
+inline constexpr std::string_view FREETYPE_VERSION = "unknown";
+#endif
 
 #undef SANDPIPER_STR
 #undef SANDPIPER_STR_HELPER
