@@ -245,9 +245,9 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
   }
   const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
       std::chrono::steady_clock::now() - parse_start);
-  sandpiper::support::log.info << "Parser::feed bytes=" << ptr.size()
-                               << " elapsed_us=" << elapsed.count()
-                               << std::endl;
+  sandpiper::support::log.debug << "Parser::feed bytes=" << ptr.size()
+                                << " elapsed_us=" << elapsed.count()
+                                << std::endl;
 }
 
 void sandpiper::terminal::Parser::save_cursor_position() {

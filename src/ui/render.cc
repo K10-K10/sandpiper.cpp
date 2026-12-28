@@ -138,13 +138,11 @@ bool sandpiper::ui::Render::setup(const std::string& font_path,
   this->win_height_ = win_height;
 
   glUseProgram(shader_);
-  projection_location_ =
-      glGetUniformLocation(shader_, "uProjection");
+  projection_location_ = glGetUniformLocation(shader_, "uProjection");
   text_location_ = glGetUniformLocation(shader_, "uText");
   text_color_location_ = glGetUniformLocation(shader_, "uTextColor");
   bg_color_location_ = glGetUniformLocation(shader_, "uBgColor");
-  is_background_location_ =
-      glGetUniformLocation(shader_, "uIsBackground");
+  is_background_location_ = glGetUniformLocation(shader_, "uIsBackground");
   glUniform1i(text_location_, 0);
   update_projection(win_width, win_height);
 
@@ -341,7 +339,7 @@ void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen,
   flush_frame_batch();
   const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
       std::chrono::steady_clock::now() - render_start);
-  sandpiper::support::log.info
+  sandpiper::support::log.debug
       << "Render::render columns=" << columns << " rows=" << rows
       << " elapsed_us=" << elapsed.count() << std::endl;
 }
@@ -384,23 +382,23 @@ void sandpiper::ui::Render::begin_frame_batch() {
 }
 
 void sandpiper::ui::Render::append_background(uint16_t col, uint16_t row,
-                                             uint32_t color) {
+                                              uint32_t color) {
   auto& vertices = background_batches_[color];
   const float left = static_cast<float>(col * cell_width_);
   const float top = static_cast<float>(row * cell_height_);
   const float right = left + cell_width_;
   const float bottom = top + cell_height_;
   const float quad[24] = {
-      left, bottom, 0.0f, 1.0f, left,  top,   0.0f, 0.0f,
-      right, top,   1.0f, 0.0f, left,  bottom, 0.0f, 1.0f,
-      right, top,   1.0f, 0.0f, right, bottom, 1.0f, 1.0f,
+      left,  bottom, 0.0f, 1.0f, left,  top,    0.0f, 0.0f,
+      right, top,    1.0f, 0.0f, left,  bottom, 0.0f, 1.0f,
+      right, top,    1.0f, 0.0f, right, bottom, 1.0f, 1.0f,
   };
   vertices.insert(vertices.end(), std::begin(quad), std::end(quad));
 }
 
 void sandpiper::ui::Render::append_text(const Glyph& glyph, uint16_t col,
-                                       uint16_t row, uint32_t color,
-                                       bool wide) {
+                                        uint16_t row, uint32_t color,
+                                        bool wide) {
   auto& vertices = text_batches_[{glyph.texture_id, color}];
   const float cell_span =
       static_cast<float>(cell_width_) * (wide ? 2.0f : 1.0f);
@@ -413,9 +411,9 @@ void sandpiper::ui::Render::append_text(const Glyph& glyph, uint16_t col,
   const float w = static_cast<float>(glyph.width) * glyph_scale;
   const float h = static_cast<float>(glyph.height);
   const float quad[24] = {
-      xpos, ypos + h, 0.0f, 1.0f, xpos, ypos,     0.0f, 0.0f,
-      xpos + w, ypos, 1.0f, 0.0f, xpos, ypos + h, 0.0f, 1.0f,
-      xpos + w, ypos, 1.0f, 0.0f, xpos + w, ypos + h, 1.0f, 1.0f,
+      xpos,     ypos + h, 0.0f, 1.0f, xpos,     ypos,     0.0f, 0.0f,
+      xpos + w, ypos,     1.0f, 0.0f, xpos,     ypos + h, 0.0f, 1.0f,
+      xpos + w, ypos,     1.0f, 0.0f, xpos + w, ypos + h, 1.0f, 1.0f,
   };
   vertices.insert(vertices.end(), std::begin(quad), std::end(quad));
 }
@@ -428,16 +426,14 @@ void sandpiper::ui::Render::record_cursor(uint16_t col, uint16_t row) {
 
 void sandpiper::ui::Render::draw_pending_cursor() {
   if (!pending_cursor_) return;
-  const float left =
-      static_cast<float>(pending_cursor_col_ * cell_width_);
-  const float top =
-      static_cast<float>(pending_cursor_row_ * cell_height_);
-  const uint32_t color = sandpiper::ui::style::base_colour(
-      sandpiper::ui::style::BaseColour::Cyan);
+  const float left = static_cast<float>(pending_cursor_col_ * cell_width_);
+  const float top = static_cast<float>(pending_cursor_row_ * cell_height_);
+  const uint32_t color =
+      sandpiper::ui::style::base_colour(sandpiper::ui::style::BaseColour::Cyan);
   if (cursor_style_ == sandpiper::terminal::CursorStyle::UNDERLINE) {
     draw_line(left + 1.0f, top + cursor_height_ - 2.0f,
-              left + cell_width_ - 1.0f, top + cursor_height_ - 2.0f,
-              color, cursor_width_);
+              left + cell_width_ - 1.0f, top + cursor_height_ - 2.0f, color,
+              cursor_width_);
   } else if (cursor_style_ == sandpiper::terminal::CursorStyle::BLOCK) {
     const float right = left + cell_width_ - 1.0f;
     const float bottom = top + cursor_height_ - 1.0f;
@@ -446,8 +442,8 @@ void sandpiper::ui::Render::draw_pending_cursor() {
     draw_line(left + 1.0f, top + 1.0f, left + 1.0f, bottom, color);
     draw_line(right, top + 1.0f, right, bottom, color);
   } else {
-    draw_line(left + 1.0f, top + 1.0f, left + 1.0f,
-              top + cursor_height_ - 1.0f, color, cursor_width_);
+    draw_line(left + 1.0f, top + 1.0f, left + 1.0f, top + cursor_height_ - 1.0f,
+              color, cursor_width_);
   }
   pending_cursor_ = false;
 }
@@ -466,8 +462,7 @@ void sandpiper::ui::Render::flush_frame_batch() {
     glUniform3f(bg_color_location_, red, green, blue);
     glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float),
                  vertices.data(), GL_DYNAMIC_DRAW);
-    glDrawArrays(GL_TRIANGLES, 0,
-                 static_cast<GLsizei>(vertices.size() / 4));
+    glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(vertices.size() / 4));
   }
 
   glUniform1i(is_background_location_, 0);
@@ -481,8 +476,7 @@ void sandpiper::ui::Render::flush_frame_batch() {
     glBindTexture(GL_TEXTURE_2D, key.texture_id);
     glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float),
                  vertices.data(), GL_DYNAMIC_DRAW);
-    glDrawArrays(GL_TRIANGLES, 0,
-                 static_cast<GLsizei>(vertices.size() / 4));
+    glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(vertices.size() / 4));
   }
 
   draw_pending_cursor();
