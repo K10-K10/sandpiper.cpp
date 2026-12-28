@@ -58,6 +58,10 @@ int sandpiper::sand_cli::exec(std::string_view input) {
   if (args == "--version" || args == "-v") {
     sandpiper::sand_cli::version();
     return 0;
+  }
+  if (args == "--help" || args == "-h") {
+    sandpiper::sand_cli::help();
+    return 0;
   } else {
     sandpiper::sand_cli::help();
     return 1;
