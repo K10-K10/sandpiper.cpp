@@ -121,8 +121,8 @@ class Render {
   uint16_t pending_cursor_col_ = 0, pending_cursor_row_ = 0;
 
   std::uint64_t elapsed_cnt_ = 0;
-  std::uint16_t max_elapsed_ = 0;
-  std::uint32_t frame_cnt_ = 0;
+  std::uint64_t max_elapsed_ = 0;
+  std::uint64_t frame_cnt_ = 0;
 
   struct TextBatchKey {
     GLuint texture_id;

@@ -74,8 +74,8 @@ class Parser {
   uint16_t saved_cursor_y_ = 0;
   bool has_saved_cursor_ = false;
   std::uint64_t elapsed_cnt_ = 0;
-  std::uint16_t max_elapsed_ = 0;
-  std::uint32_t feed_cnt_ = 0;
+  std::uint64_t max_elapsed_ = 0;
+  std::uint64_t feed_cnt_ = 0;
   sandpiper::terminal::Screen& screen_;
   sandpiper::pty::pty& parent_;
 };
