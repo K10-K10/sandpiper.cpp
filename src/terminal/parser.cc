@@ -3,6 +3,7 @@
 #include "terminal/parser.h"
 
 #include <array>
+#include <cctype>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -33,6 +34,103 @@ bool is_wide_codepoint(char32_t codepoint) {
          (codepoint >= 0xFFE0 && codepoint <= 0xFFE6) ||
          (codepoint >= 0x1F300 && codepoint <= 0x1FAFF) ||
          (codepoint >= 0x20000 && codepoint <= 0x3FFFD);
+}
+
+std::string parse_osc7_cwd(const std::string& payload) {
+  constexpr std::string_view prefix = "file://";
+  if (payload.rfind(prefix, 0) != 0) return {};
+
+  const size_t path_pos = payload.find('/', prefix.size());
+  if (path_pos == std::string::npos) return {};
+
+  const std::string_view encoded_path(payload.data() + path_pos,
+                                      payload.size() - path_pos);
+
+  std::string path;
+  path.reserve(encoded_path.size());
+  for (size_t i = 0; i < encoded_path.size(); ++i) {
+    if (encoded_path[i] == '%' && i + 2 < encoded_path.size() &&
+        std::isxdigit(static_cast<unsigned char>(encoded_path[i + 1])) &&
+        std::isxdigit(static_cast<unsigned char>(encoded_path[i + 2]))) {
+      auto hex = [](char c) -> int {
+        if (c >= '0' && c <= '9') return c - '0';
+        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+        return c - 'A' + 10;
+      };
+      path.push_back(static_cast<char>((hex(encoded_path[i + 1]) << 4) |
+                                       hex(encoded_path[i + 2])));
+      i += 2;
+    } else {
+      path.push_back(encoded_path[i]);
+    }
+  }
+  return path;
+}
+
+std::string format_osc_color_response(std::uint32_t color) {
+  constexpr char hex[] = "0123456789abcdef";
+  std::string response = "\x1b]11;rgb:";
+  for (int shift = 16; shift >= 0; shift -= 8) {
+    const std::uint16_t component =
+        static_cast<std::uint16_t>((color >> shift) & 0xff) * 0x101;
+    response += hex[(component >> 12) & 0xf];
+    response += hex[(component >> 8) & 0xf];
+    response += hex[(component >> 4) & 0xf];
+    response += hex[component & 0xf];
+    if (shift != 0) response += '/';
+  }
+  response += "\x1b\\";
+  return response;
+}
+
+bool parse_extended_color(const std::vector<std::uint16_t>& values,
+                          std::size_t& index, std::uint32_t& out_color) {
+  if (index + 1 >= values.size()) {
+    index = values.size();
+    return false;
+  }
+
+  const std::uint16_t mode = values[index + 1];
+  if (mode == 2) {
+    if (index + 4 >= values.size()) {
+      index = values.size();
+      return false;
+    }
+    const std::uint32_t r = values[index + 2] & 0xFF;
+    const std::uint32_t g = values[index + 3] & 0xFF;
+    const std::uint32_t b = values[index + 4] & 0xFF;
+    out_color = (r << 16) | (g << 8) | b;
+    index += 4;
+    return true;
+  }
+
+  if (mode == 5) {
+    if (index + 2 >= values.size()) {
+      index = values.size();
+      return false;
+    }
+    const std::uint8_t idx =
+        static_cast<std::uint8_t>(values[index + 2] & 0xFF);
+    if (idx < 16) {
+      out_color = sandpiper::ui::style::sys16[idx];
+    } else if (idx < 232) {
+      constexpr auto to_rgb = [](std::uint8_t v) -> std::uint32_t {
+        return (v == 0) ? 0 : (55 + 40 * v);
+      };
+      const std::uint8_t c = idx - 16;
+      const std::uint32_t r = to_rgb(c / 36);
+      const std::uint32_t g = to_rgb((c / 6) % 6);
+      const std::uint32_t b = to_rgb(c % 6);
+      out_color = (r << 16) | (g << 8) | b;
+    } else {
+      const std::uint32_t v = 8 + 10 * (idx - 232);
+      out_color = (v << 16) | (v << 8) | v;
+    }
+    index += 2;
+    return true;
+  }
+
+  return false;
 }
 
 }  // namespace
@@ -81,8 +179,12 @@ std::string escape_raw_bytes(std::string_view sv) {
 
 void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
   const auto parse_start = std::chrono::steady_clock::now();
+
+#ifdef ENABLE_DEBUG
   sandpiper::support::log.debug << "Feeded string: " << escape_raw_bytes(ptr)
                                 << std::endl;
+#endif
+
   for (unsigned char ch : ptr) {
     if (this->utf8_remaining_ > 0 &&
         this->current_state_ == sandpiper::terminal::parser::State::NORMAL) {
@@ -381,118 +483,69 @@ void sandpiper::terminal::Parser::handle_CSI(
     case 'm': {
       std::size_t index = 0;
       while (index < values.size()) {
-        if (values[index] == 0) {
+        const std::uint16_t attr = values[index];
+        if (attr == 0) {
           this->current_bg = sandpiper::ui::style::default_bg;
           this->current_fg = sandpiper::ui::style::default_fg;
           this->current_flag = 0;
-        } else if (values[index] == 1) {
+        } else if (attr == 1) {
           this->current_flag |= sandpiper::terminal::CellFlags::BOLD;
-        } else if (values[index] == 2) {
+        } else if (attr == 2) {
           this->current_flag |= sandpiper::terminal::CellFlags::FAINT;
-        } else if (values[index] == 3) {
+        } else if (attr == 3) {
           this->current_flag |= sandpiper::terminal::CellFlags::ITALIC;
-        } else if (values[index] == 4) {
+        } else if (attr == 4) {
           this->current_flag |= sandpiper::terminal::CellFlags::UNDERLINE;
-        } else if (values[index] == 5) {
+        } else if (attr == 5) {
           this->current_flag |= sandpiper::terminal::CellFlags::SLOW_BLINK;
-        } else if (values[index] == 6) {
+        } else if (attr == 6) {
           this->current_flag |= sandpiper::terminal::CellFlags::FAST_BLINK;
-        } else if (values[index] == 7) {
+        } else if (attr == 7) {
           this->current_flag |= sandpiper::terminal::CellFlags::REVERSE;
-        } else if (values[index] == 9) {
+        } else if (attr == 9) {
           this->current_flag |= sandpiper::terminal::CellFlags::STRIKETHROUGH;
-        } else if (values[index] == 21) {
+        } else if (attr == 21) {
           this->current_flag &= ~sandpiper::terminal::CellFlags::BOLD;
-        } else if (values[index] == 22) {
+        } else if (attr == 22) {
           this->current_flag &= ~sandpiper::terminal::CellFlags::FAINT;
           this->current_flag &= ~sandpiper::terminal::CellFlags::BOLD;
-        } else if (values[index] == 23) {
+        } else if (attr == 23) {
           this->current_flag &= ~sandpiper::terminal::CellFlags::ITALIC;
-        } else if (values[index] == 24) {
+        } else if (attr == 24) {
           this->current_flag &= ~sandpiper::terminal::CellFlags::UNDERLINE;
-        } else if (values[index] == 25) {
+        } else if (attr == 25) {
           this->current_flag &= ~sandpiper::terminal::CellFlags::SLOW_BLINK;
-        } else if (values[index] == 26) {
+        } else if (attr == 26) {
           this->current_flag &= ~sandpiper::terminal::CellFlags::FAST_BLINK;
-        } else if (values[index] == 27) {
+        } else if (attr == 27) {
           this->current_flag &= ~sandpiper::terminal::CellFlags::REVERSE;
-        } else if (values[index] == 28) {
+        } else if (attr == 28) {
           // 28: no conceal flag is currently represented.
-        } else if (values[index] == 29) {
+        } else if (attr == 29) {
           this->current_flag &= ~sandpiper::terminal::CellFlags::STRIKETHROUGH;
-        } else if (30 <= values[index] && values[index] <= 37) {
+        } else if (30 <= attr && attr <= 37) {
           this->current_fg =
-              sandpiper::ui::style::user_base_colour.at(values[index] - 30);
-        } else if (values[index] == 38) {
-          if (values[1] == 2) {
-            // 24bit
-            this->current_fg = values[2] << 16;
-            this->current_fg += values[3] << 8;
-            this->current_fg += values[4];
-            break;
-          } else if (values[1] == 5) {
-            // 256 colour palette
-            std::uint8_t idx = values[2];
-            if (idx < 16) {
-              this->current_fg = sandpiper::ui::style::sys16[idx];
-            } else if (idx < 232) {
-              constexpr auto to_rgb = [](std::uint8_t v) -> std::uint32_t {
-                return (v == 0) ? 0 : (55 + 40 * v);
-              };
-              std::uint8_t c = idx - 16;
-              std::uint32_t r = to_rgb(c / 36);
-              std::uint32_t g = to_rgb((c / 6) % 6);
-              std::uint32_t b = to_rgb(c % 6);
-              this->current_fg = (r << 16) | (g << 8) | b;
-            } else {
-              std::uint32_t v = 8 + 10 * (idx - 232);
-              this->current_fg = (v << 16) | (v << 8) | v;
-            }
-            break;
-          } else {
-            break;
+              sandpiper::ui::style::user_base_colour.at(attr - 30);
+        } else if (attr == 38) {
+          std::uint32_t color = this->current_fg;
+          if (parse_extended_color(values, index, color)) {
+            this->current_fg = color;
           }
-        } else if (90 <= values[index] && values[index] <= 97) {
-          this->current_fg =
-              sandpiper::ui::style::user_base_colour.at(values[index] - 90);
-        } else if (values[index] == 39) {
+        } else if (90 <= attr && attr <= 97) {
+          this->current_fg = sandpiper::ui::style::sys16[attr - 90 + 8];
+        } else if (attr == 39) {
           this->current_fg = sandpiper::ui::style::default_fg;
-        } else if (40 <= values[index] && values[index] <= 47) {
+        } else if (40 <= attr && attr <= 47) {
           this->current_bg =
-              sandpiper::ui::style::user_base_colour.at(values[index] - 40);
-        } else if (values[index] == 48) {
-          if (values[1] == 2) {
-            // 24bit
-            this->current_bg = values[2] << 16;
-            this->current_bg += values[3] << 8;
-            this->current_bg += values[4];
-            break;
-          } else if (values[1] == 5) {
-            // 256 colour palette
-            std::uint8_t idx = values[2];
-            if (idx < 16) {
-              this->current_bg = sandpiper::ui::style::sys16[idx];
-            } else if (idx < 232) {
-              constexpr auto to_rgb = [](std::uint8_t v) -> std::uint32_t {
-                return (v == 0) ? 0 : (55 + 40 * v);
-              };
-              std::uint8_t c = idx - 16;
-              std::uint32_t r = to_rgb(c / 36);
-              std::uint32_t g = to_rgb((c / 6) % 6);
-              std::uint32_t b = to_rgb(c % 6);
-              this->current_bg = (r << 16) | (g << 8) | b;
-            } else {
-              std::uint32_t v = 8 + 10 * (idx - 232);
-              this->current_bg = (v << 16) | (v << 8) | v;
-            }
-            break;
-          } else {
-            break;
+              sandpiper::ui::style::user_base_colour.at(attr - 40);
+        } else if (attr == 48) {
+          std::uint32_t color = this->current_bg;
+          if (parse_extended_color(values, index, color)) {
+            this->current_bg = color;
           }
-        } else if (100 <= values[index] && values[index] <= 107) {
-          this->current_bg =
-              sandpiper::ui::style::user_base_colour.at(values[index] - 100);
-        } else if (values[index] == 49) {
+        } else if (100 <= attr && attr <= 107) {
+          this->current_bg = sandpiper::ui::style::sys16[attr - 100 + 8];
+        } else if (attr == 49) {
           this->current_bg = sandpiper::ui::style::default_bg;
         } else {
           support::log.warning
@@ -503,10 +556,9 @@ void sandpiper::terminal::Parser::handle_CSI(
       }
       break;
     }
-      // Style END
+    // Style END
 
-      // Call-back BEGIN
-
+    // Call-back BEGIN
     case 'h': {
       if (this->is_private_) {
         if (values.empty()) {
@@ -609,13 +661,8 @@ void sandpiper::terminal::Parser::handle_CSI(
     }
     case 'c': {
       if (this->is_private_) break;
-      if (false) {
-        std::string res = "\x1b[>0;115;0c";
-        this->parent_.write_input(res.data(), res.size());
-      } else {
-        std::string res = "\x1b[?62;c";
-        this->parent_.write_input(res.data(), res.size());
-      }
+      std::string res = "\x1b[?62;c";
+      this->parent_.write_input(res.data(), res.size());
       break;
     }
     case 'n': {
@@ -639,53 +686,6 @@ void sandpiper::terminal::Parser::handle_CSI(
                            << " args:" << values << std::endl;
       break;
   }
-}
-
-static std::string parse_osc7_cwd(const std::string& payload) {
-  constexpr std::string_view prefix = "file://";
-  if (payload.rfind(prefix, 0) != 0) return {};
-
-  const size_t path_pos = payload.find('/', prefix.size());
-  if (path_pos == std::string::npos) return {};
-
-  const std::string_view encoded_path(payload.data() + path_pos,
-                                      payload.size() - path_pos);
-
-  std::string path;
-  path.reserve(encoded_path.size());
-  for (size_t i = 0; i < encoded_path.size(); ++i) {
-    if (encoded_path[i] == '%' && i + 2 < encoded_path.size() &&
-        std::isxdigit(static_cast<unsigned char>(encoded_path[i + 1])) &&
-        std::isxdigit(static_cast<unsigned char>(encoded_path[i + 2]))) {
-      auto hex = [](char c) -> int {
-        if (c >= '0' && c <= '9') return c - '0';
-        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-        return c - 'A' + 10;
-      };
-      path.push_back(static_cast<char>((hex(encoded_path[i + 1]) << 4) |
-                                       hex(encoded_path[i + 2])));
-      i += 2;
-    } else {
-      path.push_back(encoded_path[i]);
-    }
-  }
-  return path;
-}
-
-static std::string format_osc_color_response(std::uint32_t color) {
-  constexpr char hex[] = "0123456789abcdef";
-  std::string response = "\x1b]11;rgb:";
-  for (int shift = 16; shift >= 0; shift -= 8) {
-    const std::uint16_t component =
-        static_cast<std::uint16_t>((color >> shift) & 0xff) * 0x101;
-    response += hex[(component >> 12) & 0xf];
-    response += hex[(component >> 8) & 0xf];
-    response += hex[(component >> 4) & 0xf];
-    response += hex[component & 0xf];
-    if (shift != 0) response += '/';
-  }
-  response += "\x1b\\";
-  return response;
 }
 
 void sandpiper::terminal::Parser::handle_OSC(const std::string& opt,
