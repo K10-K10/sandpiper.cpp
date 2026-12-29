@@ -90,17 +90,18 @@ bool pty::poll_once(bool& has_data) {
 
   return true;
 }
+
+bool pty::procsss_running() {
+  std::string path = "/proc/" + std::to_string(this->slave_pid) + "/task/" +
+                     std::to_string(this->slave_pid) + "/children";
+  std::ifstream ifs(path);
+  return ifs.is_open() && ifs.peek() != std::ifstream::traits_type::eof();
+}
+
 int pty::close() {
   if (slave_pid <= 0 && master_fd < 0) return 0;
 
   if (slave_pid > 0) {
-    std::string path = "/proc/" + std::to_string(this->slave_pid) + "/task/" +
-                       std::to_string(this->slave_pid) + "/children";
-    std::ifstream ifs(path);
-    if (ifs.is_open() && ifs.peek() != std::ifstream::traits_type::eof()) {
-      sandpiper::support::log.error << "Child process still running."
-                                    << std::endl;
-    }
     kill(slave_pid, SIGHUP);
   }
 
