@@ -339,15 +339,13 @@ void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen,
   flush_frame_batch();
   const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
       std::chrono::steady_clock::now() - render_start);
-  if (elapsed >= std::chrono::milliseconds(100)) {
-    sandpiper::support::log.debug
-        << "Render::render columns=" << columns << " rows=" << rows
-        << " elapsed_us=" << elapsed.count() << std::endl;
-    this->elapsed_cnt_ += elapsed.count();
-    ++this->frame_cnt_;
-    if (elapsed.count() > this->max_elapsed_) {
-      this->max_elapsed_ = elapsed.count();
-    }
+  sandpiper::support::log.debug
+      << "Render::render columns=" << columns << " rows=" << rows
+      << " elapsed_us=" << elapsed.count() << std::endl;
+  this->elapsed_cnt_ += elapsed.count();
+  ++this->frame_cnt_;
+  if (elapsed.count() > this->max_elapsed_) {
+    this->max_elapsed_ = elapsed.count();
   }
 }
 

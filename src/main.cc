@@ -448,12 +448,22 @@ int main() {
     const auto redraw_minimum_interval =
         std::chrono::duration<double>(1.0 / 60.0);
     auto last_render_time = std::chrono::steady_clock::time_point::min();
+    constexpr std::size_t max_pty_reads_per_cycle = 32;
     while (sandpiper::ui::window.running()) {
       glfwWaitEventsTimeout(0.016);
       bool has_data = false;
-      if (!pty.poll_once(has_data)) {
-        break;
+      bool pty_running = true;
+      for (std::size_t read_count = 0;
+           read_count < max_pty_reads_per_cycle; ++read_count) {
+        bool chunk_has_data = false;
+        if (!pty.poll_once(chunk_has_data)) {
+          pty_running = false;
+          break;
+        }
+        has_data |= chunk_has_data;
+        if (!chunk_has_data) break;
       }
+      if (!pty_running) break;
       if (has_data) {
         ctx.needs_redraw = true;
       }
@@ -505,6 +515,12 @@ int main() {
         sandpiper::ui::window.end_frame();
       }
     }
+    sandpiper::support::log.info << "Render::render() avg: " << render.get_avg()
+                                 << " max: " << render.get_max_elapsed()
+                                 << std::endl;
+    sandpiper::support::log.info
+        << "Parser::feed() avg: " << pty.parser().get_avg()
+        << " max: " << pty.parser().get_max_elapsed() << std::endl;
     close_popup.close();
     pty.close();
     sandpiper::ui::window.close_window();

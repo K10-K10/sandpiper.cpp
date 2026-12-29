@@ -40,6 +40,8 @@ class pty {
 
   void resize(uint16_t cols, uint16_t rows);
 
+  const sandpiper::terminal::Parser& parser() const { return parser_; }
+
  private:
   std::vector<pollfd> fds;
   pollfd stdin_pollfd;
