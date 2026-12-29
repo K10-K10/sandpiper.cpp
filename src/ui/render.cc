@@ -339,9 +339,11 @@ void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen,
   flush_frame_batch();
   const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
       std::chrono::steady_clock::now() - render_start);
-  sandpiper::support::log.debug
-      << "Render::render columns=" << columns << " rows=" << rows
-      << " elapsed_us=" << elapsed.count() << std::endl;
+  if (elapsed >= std::chrono::milliseconds(100)) {
+    sandpiper::support::log.debug
+        << "Render::render columns=" << columns << " rows=" << rows
+        << " elapsed_us=" << elapsed.count() << std::endl;
+  }
 }
 
 void sandpiper::ui::Render::draw_line(float x1, float y1, float x2, float y2,
@@ -454,8 +456,14 @@ void sandpiper::ui::Render::flush_frame_batch() {
   glBindBuffer(GL_ARRAY_BUFFER, vbo_);
 
   glUniform1i(is_background_location_, 1);
-  for (const auto& [color, vertices] : background_batches_) {
-    if (vertices.empty()) continue;
+  for (auto it = background_batches_.begin();
+       it != background_batches_.end();) {
+    const auto& vertices = it->second;
+    if (vertices.empty()) {
+      it = background_batches_.erase(it);
+      continue;
+    }
+    const auto color = it->first;
     const float red = ((color >> 16) & 0xFF) / 255.0f;
     const float green = ((color >> 8) & 0xFF) / 255.0f;
     const float blue = (color & 0xFF) / 255.0f;
@@ -463,12 +471,18 @@ void sandpiper::ui::Render::flush_frame_batch() {
     glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float),
                  vertices.data(), GL_DYNAMIC_DRAW);
     glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(vertices.size() / 4));
+    ++it;
   }
 
   glUniform1i(is_background_location_, 0);
   glActiveTexture(GL_TEXTURE0);
-  for (const auto& [key, vertices] : text_batches_) {
-    if (vertices.empty()) continue;
+  for (auto it = text_batches_.begin(); it != text_batches_.end();) {
+    const auto& vertices = it->second;
+    if (vertices.empty()) {
+      it = text_batches_.erase(it);
+      continue;
+    }
+    const auto& key = it->first;
     const float red = ((key.fg >> 16) & 0xFF) / 255.0f;
     const float green = ((key.fg >> 8) & 0xFF) / 255.0f;
     const float blue = (key.fg & 0xFF) / 255.0f;
@@ -477,6 +491,7 @@ void sandpiper::ui::Render::flush_frame_batch() {
     glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float),
                  vertices.data(), GL_DYNAMIC_DRAW);
     glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(vertices.size() / 4));
+    ++it;
   }
 
   draw_pending_cursor();
