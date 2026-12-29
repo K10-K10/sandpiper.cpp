@@ -248,6 +248,11 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
   sandpiper::support::log.debug << "Parser::feed bytes=" << ptr.size()
                                 << " elapsed_us=" << elapsed.count()
                                 << std::endl;
+  this->elapsed_cnt_ += elapsed.count();
+  ++feed_cnt_;
+  if (elapsed.count() > this->max_elapsed_) {
+    max_elapsed_ = elapsed.count();
+  }
 }
 
 void sandpiper::terminal::Parser::save_cursor_position() {

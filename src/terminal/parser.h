@@ -43,6 +43,15 @@ class Parser {
   void save_cursor_position();
   void restore_cursor_position();
 
+ public:
+  std::uint64_t get_avg() const {
+    if (feed_cnt_ == 0) {
+      return 0;
+    }
+    return (elapsed_cnt_ + (feed_cnt_ / 2)) / feed_cnt_;
+  }
+  std::uint16_t get_max_elapsed() const { return max_elapsed_; }
+
  private:
   parser::State current_state_ = parser::State::NORMAL;
   std::uint16_t current_value_ = 0;
@@ -64,6 +73,9 @@ class Parser {
   uint16_t saved_cursor_x_ = 0;
   uint16_t saved_cursor_y_ = 0;
   bool has_saved_cursor_ = false;
+  std::uint64_t elapsed_cnt_ = 0;
+  std::uint16_t max_elapsed_ = 0;
+  std::uint32_t feed_cnt_ = 0;
   sandpiper::terminal::Screen& screen_;
   sandpiper::pty::pty& parent_;
 };

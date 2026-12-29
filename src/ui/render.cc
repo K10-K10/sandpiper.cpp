@@ -343,6 +343,11 @@ void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen,
     sandpiper::support::log.debug
         << "Render::render columns=" << columns << " rows=" << rows
         << " elapsed_us=" << elapsed.count() << std::endl;
+    this->elapsed_cnt_ += elapsed.count();
+    ++this->frame_cnt_;
+    if (elapsed.count() > this->max_elapsed_) {
+      this->max_elapsed_ = elapsed.count();
+    }
   }
 }
 

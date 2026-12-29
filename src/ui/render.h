@@ -87,6 +87,15 @@ class Render {
   void record_cursor(uint16_t col, uint16_t row);
   void draw_pending_cursor();
 
+ public:
+  std::uint64_t get_avg() const {
+    if (this->frame_cnt_ == 0) {
+      return 0;
+    }
+    return (this->elapsed_cnt_ + (this->frame_cnt_ / 2)) / this->frame_cnt_;
+  }
+  std::uint16_t get_max_elapsed() const { return this->max_elapsed_; }
+
  private:
   FT_Library ft_ = nullptr;
   FT_Face face_ = nullptr;
@@ -110,6 +119,10 @@ class Render {
   std::size_t selection_end_row_ = 0, selection_end_col_ = 0;
   bool pending_cursor_ = false;
   uint16_t pending_cursor_col_ = 0, pending_cursor_row_ = 0;
+
+  std::uint64_t elapsed_cnt_ = 0;
+  std::uint16_t max_elapsed_ = 0;
+  std::uint32_t frame_cnt_ = 0;
 
   struct TextBatchKey {
     GLuint texture_id;
