@@ -167,10 +167,17 @@ std::string selected_text(AppContext& context) {
   return out;
 }
 
+void scroll_to_bottom(AppContext& context) {
+  if (context.scrollback_offset == 0) return;
+  context.scrollback_offset = 0;
+  context.needs_redraw = true;
+}
+
 void setup_input_callbacks(GLFWwindow* win) {
   glfwSetCharCallback(win, [](GLFWwindow* w, unsigned int codepoint) {
     auto* context = static_cast<AppContext*>(glfwGetWindowUserPointer(w));
     if (!context || !context->pty) return;
+    scroll_to_bottom(*context);
     context->pty->write_input(codepoint_to_utf8(codepoint));
   });
 
@@ -190,6 +197,7 @@ void setup_input_callbacks(GLFWwindow* win) {
           const std::string text = selected_text(*context);
           glfwSetClipboardString(w, text.c_str());
         } else {
+          scroll_to_bottom(*context);
           char ctrl_char = '\x03';
           p->write_input(&ctrl_char, 1);
         }
@@ -197,6 +205,7 @@ void setup_input_callbacks(GLFWwindow* win) {
       }
       if (key == GLFW_KEY_V) {
         if (const char* text = glfwGetClipboardString(w); text != nullptr) {
+          scroll_to_bottom(*context);
           p->write_input(text, std::char_traits<char>::length(text));
         }
         return;
@@ -221,6 +230,8 @@ void setup_input_callbacks(GLFWwindow* win) {
       context->needs_redraw = true;
       return;
     }
+
+    scroll_to_bottom(*context);
 
     if ((mods & GLFW_MOD_CONTROL) && key >= GLFW_KEY_A && key <= GLFW_KEY_Z) {
       char ctrl_char = static_cast<char>(key - GLFW_KEY_A + 1);
