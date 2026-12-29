@@ -36,13 +36,18 @@ class Logger {
       activate_debug_file(flag_debug_file);
       set_print_logging_level(logging_level);
       set_file_logging_level(logging_level);
-      const char* home = std::getenv("HOME");
+      std::filesystem::path log_dir;
+      const char* home = std::getenv("XDG_STATE_HOME");
+      if (!home) {
+        home = std::getenv("HOME");
+        log_dir =
+            std::filesystem::path(home) / ".local" / "state" / "sandpiper";
+      } else {
+        log_dir = std::filesystem::path(home) / "sandpiper";
+      }
       if (home) {
-        std::filesystem::path log_dir =
-            std::filesystem::path(home) / ".config" / "sandpiper";
         std::filesystem::create_directories(log_dir);
-        ofs_.open(log_dir / "log.txt",
-                  std::ios::out | std::ios::trunc);  // NOTE:change to app
+        ofs_.open(log_dir / "sandpiper.log", std::ios::out | std::ios::trunc);
       }
       this->is_exist_instance_ = true;
     }
