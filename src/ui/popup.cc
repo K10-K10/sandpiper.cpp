@@ -7,9 +7,16 @@
 #include <GLFW/glfw3.h>
 // clang-format on
 
+#include <algorithm>
+#include <cstdint>
 #include <string>
 
-void sandpiper::ui::Popup::open() {
+bool sandpiper::ui::Popup::open() {
+  if (window_ != nullptr) return true;
+  if (parent_ == nullptr) return false;
+
+  confirmed_ = false;
+  should_close_ = false;
   glfwWindowHint(GLFW_FLOATING, GLFW_TRUE);
   glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
 
@@ -18,7 +25,7 @@ void sandpiper::ui::Popup::open() {
                        nullptr, this->parent_);
   glfwDefaultWindowHints();
 
-  if (!this->window_) return;
+  if (!this->window_) return false;
 
   glfwSetWindowUserPointer(this->window_, this);
   glfwSetKeyCallback(this->window_, key_callback);

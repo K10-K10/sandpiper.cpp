@@ -34,7 +34,7 @@ class Popup {
   Popup(const Popup&) = delete;
   Popup& operator=(const Popup&) = delete;
 
-  void open();
+  bool open();
   void close();
 
   bool is_open() const { return window_ != nullptr; }
@@ -54,7 +54,7 @@ class Popup {
   std::string message_;
   std::string font_path_;
   std::uint16_t font_size_;
-  Render render_;
+  std::unique_ptr<Render> render_;
   std::unique_ptr<terminal::Screen> screen_;
   bool confirmed_ = false;
   bool should_close_ = false;
