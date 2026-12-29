@@ -22,11 +22,7 @@
 #include "ui/render.h"
 #include "ui/window.h"
 
-constexpr const char* FONT_PATH =
-    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf";
-
 namespace {
-
 struct AppContext {
   sandpiper::ui::Render* render;
   sandpiper::pty::pty* pty;
@@ -279,10 +275,10 @@ void setup_input_callbacks(GLFWwindow* win) {
   });
 }
 
-volatile bool is_process_running = false;
-
 void windowCloseCallback(GLFWwindow* window) {
-  if (is_process_running) {
+  AppContext* data = static_cast<AppContext*>(
+      glfwGetWindowUserPointer(sandpiper::ui::window.window()));
+  if (data->pty->procsss_running()) {
     sandpiper::support::log.error << "Child process still running."
                                   << std::endl;
     glfwSetWindowShouldClose(window, GLFW_FALSE);
@@ -420,10 +416,6 @@ int main() {
 
   while (sandpiper::ui::window.running()) {
     glfwWaitEventsTimeout(0.016);
-
-    // if (glfwWindowShouldClose(sandpiper::ui::window.window())) {
-    is_process_running = pty.procsss_running();
-
     bool has_data = false;
     if (!pty.poll_once(has_data)) {
       break;
