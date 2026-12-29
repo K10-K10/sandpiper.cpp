@@ -515,12 +515,13 @@ int main() {
         sandpiper::ui::window.end_frame();
       }
     }
-    sandpiper::support::log.info << "Render::render avg: " << render.get_avg()
-                                 << " max: " << render.get_max_elapsed()
-                                 << std::endl;
     sandpiper::support::log.info
-        << "Parser::feed avg: " << pty.parser().get_avg()
-        << " max: " << pty.parser().get_max_elapsed() << std::endl;
+        << "Performance summary: render_frames=" << render.get_frame_count()
+        << ", render_avg_us=" << render.get_avg()
+        << ", render_max_us=" << render.get_max_elapsed()
+        << ", parser_feeds=" << pty.parser().get_feed_count()
+        << ", parser_avg_us=" << pty.parser().get_avg()
+        << ", parser_max_us=" << pty.parser().get_max_elapsed() << std::endl;
     close_popup.close();
     pty.close();
     sandpiper::ui::window.close_window();

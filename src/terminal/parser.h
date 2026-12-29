@@ -50,7 +50,8 @@ class Parser {
     }
     return (elapsed_cnt_ + (feed_cnt_ / 2)) / feed_cnt_;
   }
-  std::uint16_t get_max_elapsed() const { return max_elapsed_; }
+  std::uint64_t get_max_elapsed() const { return max_elapsed_; }
+  std::uint64_t get_feed_count() const { return feed_cnt_; }
 
  private:
   parser::State current_state_ = parser::State::NORMAL;

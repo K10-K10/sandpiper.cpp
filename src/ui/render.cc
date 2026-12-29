@@ -23,8 +23,8 @@
 #include "ui/style.h"
 
 namespace {
-// TODO(1): use user custom or something better.
-constexpr std::uint16_t default_elapsed = 16000;
+constexpr auto kSlowRenderThreshold = std::chrono::milliseconds(16);
+constexpr auto kSlowRenderLogInterval = std::chrono::seconds(1);
 constexpr std::size_t kInitialVboBytes = sizeof(float) * 6 * 4 * 4096;
 
 void ensure_vbo_capacity(GLuint vbo, std::size_t& capacity_bytes,
@@ -354,15 +354,18 @@ void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen,
     }
   }
   flush_frame_batch();
+  const auto render_end = std::chrono::steady_clock::now();
   const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
-      std::chrono::steady_clock::now() - render_start);
-  sandpiper::support::log.debug
-      << "Render::render columns=" << columns << " rows=" << rows
-      << " elapsed_us=" << elapsed.count() << std::endl;
-  if (elapsed.count() >= default_elapsed) {
-    sandpiper::support::log.warning
-        << "Render::render too slow rendering. us=" << elapsed.count()
-        << std::endl;
+      render_end - render_start);
+  static auto last_slow_render_log =
+      std::chrono::steady_clock::time_point::min();
+  if (elapsed >= kSlowRenderThreshold &&
+      (last_slow_render_log == std::chrono::steady_clock::time_point::min() ||
+       render_end - last_slow_render_log >= kSlowRenderLogInterval)) {
+    last_slow_render_log = render_end;
+    sandpiper::support::log.warning << "Slow render: " << columns << "x" << rows
+                                    << " cells took " << elapsed.count()
+                                    << " us." << std::endl;
   }
   this->elapsed_cnt_ += elapsed.count();
   ++this->frame_cnt_;

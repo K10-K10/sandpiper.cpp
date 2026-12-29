@@ -94,7 +94,8 @@ class Render {
     }
     return (this->elapsed_cnt_ + (this->frame_cnt_ / 2)) / this->frame_cnt_;
   }
-  std::uint16_t get_max_elapsed() const { return this->max_elapsed_; }
+  std::uint64_t get_max_elapsed() const { return this->max_elapsed_; }
+  std::uint64_t get_frame_count() const { return this->frame_cnt_; }
 
  private:
   FT_Library ft_ = nullptr;

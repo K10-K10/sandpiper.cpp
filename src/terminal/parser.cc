@@ -7,7 +7,6 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -135,55 +134,8 @@ bool parse_extended_color(const std::vector<std::uint16_t>& values,
 
 }  // namespace
 
-std::string escape_raw_bytes(std::string_view sv) {
-  // for debug.
-  std::string out;
-  out.reserve(sv.size() * 2);
-
-  for (unsigned char ch : sv) {
-    switch (ch) {
-      case '\x1b':
-        out += "\\x1b";
-        break;
-      case '\r':
-        out += "\\r";
-        break;
-      case '\n':
-        out += "\\n";
-        break;
-      case '\t':
-        out += "\\t";
-        break;
-      case '\b':
-        out += "\\b";
-        break;
-      case '\0':
-        out += "\\0";
-        break;
-      case '\\':
-        out += "\\\\";
-        break;
-      default:
-        if (ch < 0x20 || ch == 0x7F) {
-          char buf[8];
-          std::snprintf(buf, sizeof(buf), "\\x%02X", ch);
-          out += buf;
-        } else {
-          out.push_back(static_cast<char>(ch));
-        }
-        break;
-    }
-  }
-  return out;
-}
-
 void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
   const auto parse_start = std::chrono::steady_clock::now();
-
-#ifdef ENABLE_DEBUG
-  sandpiper::support::log.debug << "Feeded string: " << escape_raw_bytes(ptr)
-                                << std::endl;
-#endif
 
   for (unsigned char ch : ptr) {
     if (this->utf8_remaining_ > 0 &&
@@ -347,9 +299,6 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
   }
   const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
       std::chrono::steady_clock::now() - parse_start);
-  sandpiper::support::log.debug << "Parser::feed bytes=" << ptr.size()
-                                << " elapsed_us=" << elapsed.count()
-                                << std::endl;
   this->elapsed_cnt_ += elapsed.count();
   ++feed_cnt_;
   if (elapsed.count() > this->max_elapsed_) {
