@@ -447,6 +447,9 @@ int main() {
         << "Initialization elapsed_us=" << initialization_elapsed.count()
         << std::endl;
 
+    const auto redraw_minimum_interval =
+        std::chrono::duration<double>(1.0 / 60.0);
+    auto last_render_time = std::chrono::steady_clock::time_point::min();
     while (sandpiper::ui::window.running()) {
       glfwWaitEventsTimeout(0.016);
       bool has_data = false;
@@ -462,7 +465,12 @@ int main() {
         glfwSetWindowShouldClose(sandpiper::ui::window.window(), GLFW_TRUE);
       }
 
-      if (ctx.needs_redraw) {
+      const auto now = std::chrono::steady_clock::now();
+      if (ctx.needs_redraw &&
+          (last_render_time == std::chrono::steady_clock::time_point::min() ||
+           now - last_render_time >= redraw_minimum_interval)) {
+        ctx.needs_redraw = false;
+        last_render_time = now;
         sandpiper::ui::window.begin_frame();
         if (ctx.has_selection) {
           AppContext::Point start = ctx.selection_anchor;
@@ -497,7 +505,6 @@ int main() {
         pty.screen().dump_debug_json("/dev/shm/sandpiper_debug.json");
 #endif
         sandpiper::ui::window.end_frame();
-        ctx.needs_redraw = false;
       }
     }
     close_popup.close();
