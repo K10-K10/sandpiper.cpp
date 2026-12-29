@@ -345,6 +345,8 @@ void sandpiper::terminal::Parser::handle_CSI(
         this->screen_.clear_screen(1);
       } else if (values[0] == 2) {
         this->screen_.clear_screen(2);
+      } else if (values[0] == 3) {
+        this->screen_.clear_screen(3);
       } else {
         support::log.warning << "Parser: syntax error. 'J' args:" << values
                              << std::endl;
