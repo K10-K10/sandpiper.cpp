@@ -4,10 +4,7 @@ project(sandpiper VERSION 26.12.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-option(ENABLE_DEBUG "Enable debug mode" ON)
-if(ENABLE_DEBUG)
-    message(STATUS "Debug mode enabled")
-endif()
+set(OPTIONS)
 
 add_subdirectory(src/support)
 add_subdirectory(src/ui)
@@ -16,7 +13,21 @@ add_subdirectory(src/terminal)
 add_subdirectory(src/sand-cli)
 
 option(ENABLE_TESTS "Enable tests" ON)
+
+if (CMAKE_BUILD_TYPE STREQUAL "Release")
+    message(STATUS "Release build")
+    set(OPTIONS ${OPTIONS} RELEASE)
+elseif (CMAKE_BUILD_TYPE STREQUAL "Debug")
+    message(STATUS "Debug build")
+    set(OPTIONS ${OPTIONS} DEBUG)
+else()
+    message(STATUS "Default build")
+    set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Build type" FORCE)
+    set(OPTIONS ${OPTIONS} DEFAULT)
+endif()
+
 if (ENABLE_TESTS)
+    set(OPTIONS ${OPTIONS} TEST)
     message(STATUS "Tests enabled")
     enable_testing()
     add_subdirectory(tests)
@@ -47,6 +58,7 @@ target_compile_definitions(support PUBLIC
     SANDPIPER_VERSION="${PROJECT_VERSION}"
     CMAKE_VERSION_STR="${CMAKE_VERSION}"
     GIT_SHORT_HASH="${GIT_SHORT_HASH}"
+    OPTIONS="${OPTIONS}"
 )
 
 target_compile_definitions(support PUBLIC
@@ -55,11 +67,16 @@ target_compile_definitions(support PUBLIC
     GIT_SHORT_HASH="${GIT_SHORT_HASH}"
 )
 
+if (CMAKE_BUILD_TYPE STREQUAL "Release")
+    target_compile_options(sandpiper PRIVATE -O3)
+    add_compile_definitions(RELEASE_MODE)
+elseif(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    add_compile_definitions(ENABLE_DEBUG)
+    target_compile_options(sandpiper PRIVATE -O0 -g)
+endif()
+
 if (ENABLE_TESTS)
     target_compile_definitions(support PUBLIC ENABLE_TESTS)
-endif()
-if (ENABLE_DEBUG)
-    target_compile_definitions(support PUBLIC ENABLE_DEBUG)
 endif()
 
 target_include_directories(sandpiper PRIVATE
