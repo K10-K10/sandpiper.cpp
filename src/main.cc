@@ -525,7 +525,10 @@ int main() {
     close_popup.close();
     pty.close();
     sandpiper::ui::window.close_window();
-    sandpiper::support::log.info << "close" << std::endl;
+    const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now() - initialization_start);
+    sandpiper::support::log.info << "close total_us=" << elapsed.count()
+                                 << std::endl;
     return 0;
   } catch (const std::exception& e) {
     sandpiper::support::log.error << "Fatal error: " << e.what() << std::endl;
