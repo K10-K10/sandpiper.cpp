@@ -23,6 +23,8 @@
 #include "ui/style.h"
 
 namespace {
+// TODO(1): use user custom or something better.
+constexpr std::uint16_t default_elapsed = 16000;
 constexpr std::size_t kInitialVboBytes = sizeof(float) * 6 * 4 * 4096;
 
 void ensure_vbo_capacity(GLuint vbo, std::size_t& capacity_bytes,
@@ -357,6 +359,11 @@ void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen,
   sandpiper::support::log.debug
       << "Render::render columns=" << columns << " rows=" << rows
       << " elapsed_us=" << elapsed.count() << std::endl;
+  if (elapsed.count() >= default_elapsed) {
+    sandpiper::support::log.warning
+        << "Render::render too slow rendering. us=" << elapsed.count()
+        << std::endl;
+  }
   this->elapsed_cnt_ += elapsed.count();
   ++this->frame_cnt_;
   if (elapsed.count() > this->max_elapsed_) {
