@@ -10,6 +10,8 @@ add_library(ui STATIC
     window.cc
     render.cc
     style.cc
+    popup.cc
+    button.cc
 )
 
 target_include_directories(ui PUBLIC
