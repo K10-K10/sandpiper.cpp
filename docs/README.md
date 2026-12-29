@@ -4,6 +4,9 @@
 - [Architecture](./architecture.md)
 - [Libraries and dependencies](./libraries.md)
 
+## Release notes
+- [26.12.1](./releases/26-12-1.md)
+
 ## Build Modes
 
 The project defaults to a `Release` build. Configure `Debug` for symbols,
