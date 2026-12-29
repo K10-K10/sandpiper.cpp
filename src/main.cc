@@ -515,11 +515,11 @@ int main() {
         sandpiper::ui::window.end_frame();
       }
     }
-    sandpiper::support::log.info << "Render::render() avg: " << render.get_avg()
+    sandpiper::support::log.info << "Render::render avg: " << render.get_avg()
                                  << " max: " << render.get_max_elapsed()
                                  << std::endl;
     sandpiper::support::log.info
-        << "Parser::feed() avg: " << pty.parser().get_avg()
+        << "Parser::feed avg: " << pty.parser().get_avg()
         << " max: " << pty.parser().get_max_elapsed() << std::endl;
     close_popup.close();
     pty.close();
