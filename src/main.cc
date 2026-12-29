@@ -410,6 +410,14 @@ int main() {
   while (sandpiper::ui::window.running()) {
     glfwWaitEventsTimeout(0.016);
 
+    if (glfwWindowShouldClose(sandpiper::ui::window.window())) {
+      if (pty.procsss_running()) {
+        sandpiper::support::log.error << "Child process still running."
+                                      << std::endl;
+        break;
+      }
+    }
+
     bool has_data = false;
     if (!pty.poll_once(has_data)) {
       break;
