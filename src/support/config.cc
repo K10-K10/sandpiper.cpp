@@ -64,7 +64,7 @@ std::pair<std::string, std::string> read_toml(const std::string& line,
   if (key.empty() || value.empty()) {
     sandpiper::support::log.warning
         << "Config: empty key or value at ~/.config/sandpiper/config" << "("
-        << line_no << ")";
+        << line_no << ")" << std::endl;
     return {"", ""};
   }
   return {key, unquote(value)};
