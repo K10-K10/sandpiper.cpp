@@ -289,8 +289,7 @@ void setup_input_callbacks(GLFWwindow* win) {
 }
 
 void windowCloseCallback(GLFWwindow* window) {
-  auto* context =
-      static_cast<AppContext*>(glfwGetWindowUserPointer(window));
+  auto* context = static_cast<AppContext*>(glfwGetWindowUserPointer(window));
   if (!context || !context->pty) {
     sandpiper::support::log.error
         << "Cannot handle window close without an application context."
@@ -304,8 +303,7 @@ void windowCloseCallback(GLFWwindow* window) {
   glfwSetWindowShouldClose(window, GLFW_FALSE);
   if (!context->close_popup || !context->close_popup->open()) {
     sandpiper::support::log.error
-        << "Failed to open the child-process confirmation popup."
-        << std::endl;
+        << "Failed to open the child-process confirmation popup." << std::endl;
   }
 }
 
