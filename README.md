@@ -93,3 +93,7 @@ sand-cli logo
 
 See [the documentation index](./docs/README.md) for configuration and
 architecture details.
+
+## License
+
+This project is licensed under the [MIT License](./LICENSE).
