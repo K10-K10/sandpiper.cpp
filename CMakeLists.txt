@@ -17,6 +17,7 @@ option(ENABLE_TESTS "Enable tests" ON)
 if (CMAKE_BUILD_TYPE STREQUAL "Release")
     message(STATUS "Release build")
     set(OPTIONS ${OPTIONS} RELEASE)
+    set(ENABLE_TESTS OFF)
 elseif (CMAKE_BUILD_TYPE STREQUAL "Debug")
     message(STATUS "Debug build")
     set(OPTIONS ${OPTIONS} DEBUG)
@@ -54,11 +55,13 @@ if(NOT GIT_SHORT_HASH)
     set(GIT_SHORT_HASH "unknown")
 endif()
 
+list(JOIN OPTIONS " " OPTIONS_STR)
+
 target_compile_definitions(support PUBLIC
     SANDPIPER_VERSION="${PROJECT_VERSION}"
     CMAKE_VERSION_STR="${CMAKE_VERSION}"
     GIT_SHORT_HASH="${GIT_SHORT_HASH}"
-    OPTIONS="${OPTIONS}"
+    OPTIONS="${OPTIONS_STR}"
 )
 
 target_compile_definitions(support PUBLIC

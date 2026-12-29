@@ -114,14 +114,10 @@ inline std::string_view get_opengl_version() {
 inline constexpr std::string_view AUTH_NAME = "K10-K10";
 inline constexpr std::string_view LICENSE = "MIT";
 
-#if defined(ENABLE_DEBUG) && defined(ENABLE_TESTS)
-inline constexpr std::string_view BUILD_OPTION = "DEBUG TESTS";
-#elif defined(ENABLE_DEBUG)
-inline constexpr std::string_view BUILD_OPTION = "DEBUG";
-#elif defined(ENABLE_TESTS)
-inline constexpr std::string_view BUILD_OPTION = "TESTS";
+#ifdef OPTIONS
+inline constexpr std::string_view BUILD_OPTION = OPTIONS;
 #else
-inline constexpr std::string_view BUILD_OPTION = "DEFAULT";
+inline constexpr std::string_view BUILD_OPTION = "None";
 #endif
 
 inline constexpr std::string_view COMPILER =
