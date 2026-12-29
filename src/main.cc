@@ -279,6 +279,16 @@ void setup_input_callbacks(GLFWwindow* win) {
   });
 }
 
+volatile bool is_process_running = false;
+
+void windowCloseCallback(GLFWwindow* window) {
+  if (is_process_running) {
+    sandpiper::support::log.error << "Child process still running."
+                                  << std::endl;
+    glfwSetWindowShouldClose(window, GLFW_FALSE);
+  }
+}
+
 }  // namespace
 
 int main() {
@@ -377,7 +387,8 @@ int main() {
           c->needs_redraw = true;
         }
       });
-
+  glfwSetWindowCloseCallback(sandpiper::ui::window.window(),
+                             windowCloseCallback);
   glfwSetScrollCallback(sandpiper::ui::window.window(), [](GLFWwindow* w,
                                                            double xoffset,
                                                            double yoffset) {
@@ -410,13 +421,8 @@ int main() {
   while (sandpiper::ui::window.running()) {
     glfwWaitEventsTimeout(0.016);
 
-    if (glfwWindowShouldClose(sandpiper::ui::window.window())) {
-      if (pty.procsss_running()) {
-        sandpiper::support::log.error << "Child process still running."
-                                      << std::endl;
-        break;
-      }
-    }
+    // if (glfwWindowShouldClose(sandpiper::ui::window.window())) {
+    is_process_running = pty.procsss_running();
 
     bool has_data = false;
     if (!pty.poll_once(has_data)) {
