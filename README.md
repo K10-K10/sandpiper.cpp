@@ -40,23 +40,30 @@ cmake --build build -j
 
 ### Build Options
 
-#### Debug mode
+#### Build type
 
-Debug mode is enabled by default. Logs are written to
-`~/.config/sandpiper/log.txt`. To disable debug mode:
+The default build type is `Release`. It uses `-O3`, disables tests, and does not
+enable debug logging.
+
+To configure a debug build:
 
 ```bash
-cmake -S . -B build -DENABLE_DEBUG=OFF
-cmake --build build
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build -j
 ```
+
+Debug builds use `-O0 -g` and enable debug logging and the debug screen dump.
+Log files are written to `~/.local/state/sandpiper/sandpiper.log`, or to
+`$XDG_STATE_HOME/sandpiper/sandpiper.log` when `XDG_STATE_HOME` is set.
 
 #### Tests
 
-Tests are enabled by default. To explicitly configure test support:
+Tests are disabled for `Release` builds and enabled for `Debug` builds. To
+explicitly configure and run tests:
 
 ```bash
-cmake -S . -B build -DENABLE_TESTS=ON
-cmake --build build
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DENABLE_TESTS=ON
+cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
 
