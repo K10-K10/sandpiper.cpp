@@ -42,7 +42,7 @@ namespace sandpiper::support {
 #endif
 inline constexpr std::string_view VERSION = SANDPIPER_VERSION;
 
-inline constexpr int16_t CPP_VERSION = __cplusplus;
+inline constexpr int64_t CPP_VERSION = __cplusplus;
 
 inline constexpr std::string_view CPP_STANDARD_NAME =
 #if __cplusplus >= 202302L
