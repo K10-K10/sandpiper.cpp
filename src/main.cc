@@ -453,8 +453,8 @@ int main() {
       glfwWaitEventsTimeout(0.016);
       bool has_data = false;
       bool pty_running = true;
-      for (std::size_t read_count = 0;
-           read_count < max_pty_reads_per_cycle; ++read_count) {
+      for (std::size_t read_count = 0; read_count < max_pty_reads_per_cycle;
+           ++read_count) {
         bool chunk_has_data = false;
         if (!pty.poll_once(chunk_has_data)) {
           pty_running = false;

@@ -22,6 +22,21 @@
 #include "terminal/screen.h"
 #include "ui/style.h"
 
+namespace {
+constexpr std::size_t kInitialVboBytes = sizeof(float) * 6 * 4 * 4096;
+
+void ensure_vbo_capacity(GLuint vbo, std::size_t& capacity_bytes,
+                         std::size_t needed_bytes) {
+  if (needed_bytes <= capacity_bytes) return;
+  while (capacity_bytes < needed_bytes) {
+    capacity_bytes *= 2;
+  }
+  glBindBuffer(GL_ARRAY_BUFFER, vbo);
+  glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(capacity_bytes),
+               nullptr, GL_DYNAMIC_DRAW);
+}
+}  // namespace
+
 bool sandpiper::ui::Render::setup(const std::string& font_path,
                                   uint8_t font_size, uint16_t win_width,
                                   uint16_t win_height) {
@@ -103,7 +118,12 @@ bool sandpiper::ui::Render::setup(const std::string& font_path,
 
   GLuint vs = compile_shader(GL_VERTEX_SHADER, vs_src);
   GLuint fs = compile_shader(GL_FRAGMENT_SHADER, fs_src);
-  if (!vs || !fs) return false;
+  if (!vs || !fs) {
+    if (vs) glDeleteShader(vs);
+    if (fs) glDeleteShader(fs);
+    cleanup();
+    return false;
+  }
 
   shader_ = glCreateProgram();
   glAttachShader(shader_, vs);
@@ -118,6 +138,7 @@ bool sandpiper::ui::Render::setup(const std::string& font_path,
     char log[512];
     glGetProgramInfoLog(shader_, 512, nullptr, log);
     std::cerr << "Shader link error: " << log << "\n";
+    cleanup();
     return false;
   }
 
@@ -125,8 +146,8 @@ bool sandpiper::ui::Render::setup(const std::string& font_path,
   glGenBuffers(1, &vbo_);
   glBindVertexArray(vao_);
   glBindBuffer(GL_ARRAY_BUFFER, vbo_);
-  glBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * 4 * 4096, nullptr,
-               GL_DYNAMIC_DRAW);
+  glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(kInitialVboBytes),
+               nullptr, GL_DYNAMIC_DRAW);
   glEnableVertexAttribArray(0);
   glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), 0);
   glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -204,6 +225,8 @@ void sandpiper::ui::Render::cleanup() {
     }
   }
   glyphs_.clear();
+  background_batches_.clear();
+  text_batches_.clear();
 
   if (vbo_) {
     glDeleteBuffers(1, &vbo_);
@@ -254,14 +277,8 @@ void sandpiper::ui::Render::render(
   for (uint16_t y = 0; y < rows; ++y) {
     for (uint16_t x = 0; x < columns; ++x) {
       const uint32_t index = static_cast<uint32_t>(y) * columns + x;
-      if (index >= screen.size()) return;
-      const auto& cell = screen[index];
-      if (!cell.has_flag(sandpiper::terminal::CellFlags::WIDE_CHAR_SPACER) &&
-          !cell.has_flag(sandpiper::terminal::CellFlags::NONE)) {
-        this->draw_char(cell, x, y);
-      } else {
-        this->draw_char(cell, x, y);
-      }
+      if (index >= screen.size()) break;
+      this->draw_char(screen[index], x, y);
     }
   }
 
@@ -288,8 +305,6 @@ void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen,
   const size_t first_line = scrollback.size() - scrollback_offset;
   auto is_selected = [&](std::size_t x, std::size_t y) {
     if (!has_selection_) return false;
-    const std::size_t point_row = y;
-    const std::size_t point_col = x;
     std::size_t start_row = selection_start_row_;
     std::size_t start_col = selection_start_col_;
     std::size_t end_row = selection_end_row_;
@@ -298,9 +313,9 @@ void sandpiper::ui::Render::render(const sandpiper::terminal::Screen& screen,
       std::swap(start_row, end_row);
       std::swap(start_col, end_col);
     }
-    if (point_row < start_row || point_row > end_row) return false;
-    if (point_row == start_row && point_col < start_col) return false;
-    if (point_row == end_row && point_col > end_col) return false;
+    if (y < start_row || y > end_row) return false;
+    if (y == start_row && x < start_col) return false;
+    if (y == end_row && x > end_col) return false;
     return true;
   };
   begin_frame_batch();
@@ -407,14 +422,15 @@ void sandpiper::ui::Render::append_text(const Glyph& glyph, uint16_t col,
   auto& vertices = text_batches_[{glyph.texture_id, color}];
   const float cell_span =
       static_cast<float>(cell_width_) * (wide ? 2.0f : 1.0f);
-  const float glyph_scale =
-      glyph.advance > 0 ? cell_span / static_cast<float>(glyph.advance) : 1.0f;
+  const float glyph_scale = glyph.advance > cell_span
+                                ? cell_span / static_cast<float>(glyph.advance)
+                                : 1.0f;
   const float xpos =
       static_cast<float>(col * cell_width_) + glyph.bearing_x * glyph_scale;
-  const float ypos =
-      static_cast<float>(row * cell_height_ + ascender_ - glyph.bearing_y);
+  const float ypos = static_cast<float>(row * cell_height_ + ascender_) -
+                     glyph.bearing_y * glyph_scale;
   const float w = static_cast<float>(glyph.width) * glyph_scale;
-  const float h = static_cast<float>(glyph.height);
+  const float h = static_cast<float>(glyph.height) * glyph_scale;
   const float quad[24] = {
       xpos,     ypos + h, 0.0f, 1.0f, xpos,     ypos,     0.0f, 0.0f,
       xpos + w, ypos,     1.0f, 0.0f, xpos,     ypos + h, 0.0f, 1.0f,
@@ -454,47 +470,40 @@ void sandpiper::ui::Render::draw_pending_cursor() {
 }
 
 void sandpiper::ui::Render::flush_frame_batch() {
+  static std::size_t vbo_capacity_bytes = kInitialVboBytes;
+
   glUseProgram(shader_);
   glBindVertexArray(vao_);
   glBindBuffer(GL_ARRAY_BUFFER, vbo_);
 
   glUniform1i(is_background_location_, 1);
-  for (auto it = background_batches_.begin();
-       it != background_batches_.end();) {
-    const auto& vertices = it->second;
-    if (vertices.empty()) {
-      it = background_batches_.erase(it);
-      continue;
-    }
-    const auto color = it->first;
+  for (const auto& [color, vertices] : background_batches_) {
+    if (vertices.empty()) continue;
     const float red = ((color >> 16) & 0xFF) / 255.0f;
     const float green = ((color >> 8) & 0xFF) / 255.0f;
     const float blue = (color & 0xFF) / 255.0f;
     glUniform3f(bg_color_location_, red, green, blue);
-    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float),
-                 vertices.data(), GL_DYNAMIC_DRAW);
+    const std::size_t bytes = vertices.size() * sizeof(float);
+    ensure_vbo_capacity(vbo_, vbo_capacity_bytes, bytes);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, static_cast<GLsizeiptr>(bytes),
+                    vertices.data());
     glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(vertices.size() / 4));
-    ++it;
   }
 
   glUniform1i(is_background_location_, 0);
   glActiveTexture(GL_TEXTURE0);
-  for (auto it = text_batches_.begin(); it != text_batches_.end();) {
-    const auto& vertices = it->second;
-    if (vertices.empty()) {
-      it = text_batches_.erase(it);
-      continue;
-    }
-    const auto& key = it->first;
+  for (const auto& [key, vertices] : text_batches_) {
+    if (vertices.empty()) continue;
     const float red = ((key.fg >> 16) & 0xFF) / 255.0f;
     const float green = ((key.fg >> 8) & 0xFF) / 255.0f;
     const float blue = (key.fg & 0xFF) / 255.0f;
     glUniform3f(text_color_location_, red, green, blue);
     glBindTexture(GL_TEXTURE_2D, key.texture_id);
-    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float),
-                 vertices.data(), GL_DYNAMIC_DRAW);
+    const std::size_t bytes = vertices.size() * sizeof(float);
+    ensure_vbo_capacity(vbo_, vbo_capacity_bytes, bytes);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, static_cast<GLsizeiptr>(bytes),
+                    vertices.data());
     glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(vertices.size() / 4));
-    ++it;
   }
 
   draw_pending_cursor();
@@ -533,7 +542,8 @@ const sandpiper::ui::Glyph& sandpiper::ui::Render::get_glyph(char32_t cp) {
   if (it != glyphs_.end()) return it->second;
 
   Glyph g;
-  if (FT_Load_Char(face_, cp, FT_LOAD_RENDER) == 0) {
+  if (FT_Load_Char(face_, cp, FT_LOAD_RENDER) == 0 &&
+      face_->glyph->bitmap.width > 0 && face_->glyph->bitmap.rows > 0) {
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     GLuint tex;
     glGenTextures(1, &tex);
@@ -557,5 +567,3 @@ const sandpiper::ui::Glyph& sandpiper::ui::Render::get_glyph(char32_t cp) {
 
   return glyphs_.emplace(cp, g).first->second;
 }
-
-// void sandpiper::ui::Render::render();
