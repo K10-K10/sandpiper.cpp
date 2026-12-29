@@ -19,6 +19,7 @@
 #include "support/config.h"
 #include "support/logger/logger.h"
 #include "support/version.h"
+#include "ui/popup.h"
 #include "ui/render.h"
 #include "ui/window.h"
 
@@ -36,6 +37,7 @@ struct AppContext {
   Point selection_end;
   bool selecting = false;
   bool has_selection = false;
+  sandpiper::ui::Popup* close_popup = nullptr;
 };
 
 std::string codepoint_to_utf8(unsigned int cp) {
@@ -287,12 +289,23 @@ void setup_input_callbacks(GLFWwindow* win) {
 }
 
 void windowCloseCallback(GLFWwindow* window) {
-  AppContext* data = static_cast<AppContext*>(
-      glfwGetWindowUserPointer(sandpiper::ui::window.window()));
-  if (data->pty->procsss_running()) {
-    sandpiper::support::log.error << "Child process still running."
-                                  << std::endl;
+  auto* context =
+      static_cast<AppContext*>(glfwGetWindowUserPointer(window));
+  if (!context || !context->pty) {
+    sandpiper::support::log.error
+        << "Cannot handle window close without an application context."
+        << std::endl;
     glfwSetWindowShouldClose(window, GLFW_FALSE);
+    return;
+  }
+
+  if (!context->pty->procsss_running()) return;
+
+  glfwSetWindowShouldClose(window, GLFW_FALSE);
+  if (!context->close_popup || !context->close_popup->open()) {
+    sandpiper::support::log.error
+        << "Failed to open the child-process confirmation popup."
+        << std::endl;
   }
 }
 
@@ -421,6 +434,11 @@ int main() {
       c->needs_redraw |= c->scrollback_offset != previous_offset;
     });
 
+    sandpiper::ui::Popup close_popup(sandpiper::ui::window.window(), config,
+                                     "Close window?",
+                                     "Child processes will be terminated.");
+    ctx.close_popup = &close_popup;
+
     sandpiper::support::log.debug << "window open. size(" << fb_width << ", "
                                   << fb_height << ") col:" << cols
                                   << " rows:" << rows << std::endl;
@@ -439,6 +457,11 @@ int main() {
       }
       if (has_data) {
         ctx.needs_redraw = true;
+      }
+
+      if (close_popup.is_open() && !close_popup.render_frame() &&
+          close_popup.confirmed()) {
+        glfwSetWindowShouldClose(sandpiper::ui::window.window(), GLFW_TRUE);
       }
 
       if (ctx.needs_redraw) {
@@ -479,6 +502,7 @@ int main() {
         ctx.needs_redraw = false;
       }
     }
+    close_popup.close();
     pty.close();
     sandpiper::ui::window.close_window();
     sandpiper::support::log.info << "close" << std::endl;
