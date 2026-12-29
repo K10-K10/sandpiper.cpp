@@ -47,6 +47,8 @@ class Popup {
                            int mods);
   static void mouse_button_callback(GLFWwindow* w, int button, int action,
                                     int mods);
+  static void refresh_callback(GLFWwindow* w);
+  bool needs_redraw_ = true;
 
   GLFWwindow* window_ = nullptr;
   GLFWwindow* parent_ = nullptr;

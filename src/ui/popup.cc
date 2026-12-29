@@ -17,6 +17,7 @@ bool sandpiper::ui::Popup::open() {
 
   confirmed_ = false;
   should_close_ = false;
+  needs_redraw_ = true;
   glfwWindowHint(GLFW_FLOATING, GLFW_TRUE);
   glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
 
@@ -88,22 +89,39 @@ bool sandpiper::ui::Popup::open() {
   return true;
 }
 
+void sandpiper::ui::Popup::refresh_callback(GLFWwindow* w) {
+  auto* self = static_cast<Popup*>(glfwGetWindowUserPointer(w));
+  if (self) {
+    self->needs_redraw_ = true;
+  }
+}
+
 bool sandpiper::ui::Popup::render_frame() {
-  if (window_ == nullptr || parent_ == nullptr) return false;
+  if (window_ == nullptr || parent_ == nullptr) {
+    return false;
+  }
 
   if (should_close_ || glfwWindowShouldClose(window_)) {
     close();
     return false;
   }
 
-  glfwMakeContextCurrent(window_);
+  if (!needs_redraw_) {
+    return true;
+  }
 
+  glfwMakeContextCurrent(window_);
   glClearColor(0.15f, 0.15f, 0.15f, 1.0f);
   glClear(GL_COLOR_BUFFER_BIT);
 
-  if (screen_ && render_) render_->render(*screen_);
+  if (screen_) {
+    render_->render(*screen_);
+  }
+
   glfwSwapBuffers(window_);
   glfwMakeContextCurrent(parent_);
+
+  needs_redraw_ = false;
   return true;
 }
 
