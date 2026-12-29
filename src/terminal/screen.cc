@@ -180,7 +180,6 @@ void Screen::clear_screen(uint8_t mode) {
       std::min<uint32_t>(calc_index(cursor_x_, cursor_y_), grid_size);
 
   if (mode == 0) {
-    this->scrollback_rows_.clear();
     std::fill(active_grid_.begin() + cur, active_grid_.end(), Cell());
   } else if (mode == 1) {
     uint32_t end_idx = std::min<uint32_t>(cur + 1, grid_size);
