@@ -233,8 +233,6 @@ void setup_input_callbacks(GLFWwindow* win) {
       return;
     }
 
-    scroll_to_bottom(*context);
-
     if ((mods & GLFW_MOD_CONTROL) && key >= GLFW_KEY_A && key <= GLFW_KEY_Z) {
       char ctrl_char = static_cast<char>(key - GLFW_KEY_A + 1);
       p->write_input(&ctrl_char, 1);
