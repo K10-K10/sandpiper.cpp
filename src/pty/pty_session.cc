@@ -59,18 +59,18 @@ int pty::open(const char* shell) {
 
 bool pty::poll_once(bool& has_data) {
   has_data = false;
-  if (master_fd < 0) return false;
+  if (master_fd < 0) { return false;
+}
   struct pollfd pfd{};
   pfd.fd = master_fd;
   pfd.events = POLLIN;
 
   int res = poll(&pfd, 1, 0);
   if (res < 0) {
-    if (errno == EINTR) return true;
-    return false;
+    return errno == EINTR;
   }
 
-  if (pfd.revents & POLLIN) {
+  if ((pfd.revents & POLLIN) != 0) {
     char buffer[4096];
     ssize_t read_size = read(master_fd, buffer, sizeof(buffer));
     if (read_size > 0) {
@@ -84,14 +84,14 @@ bool pty::poll_once(bool& has_data) {
     }
   }
 
-  if (pfd.revents & (POLLHUP | POLLERR | POLLNVAL)) {
+  if ((pfd.revents & (POLLHUP | POLLERR | POLLNVAL)) != 0) {
     return false;
   }
 
   return true;
 }
 
-bool pty::procsss_running() {
+bool pty::procsss_running() const {
   std::string path = "/proc/" + std::to_string(this->slave_pid) + "/task/" +
                      std::to_string(this->slave_pid) + "/children";
   std::ifstream ifs(path);
@@ -99,7 +99,8 @@ bool pty::procsss_running() {
 }
 
 int pty::close() {
-  if (slave_pid <= 0 && master_fd < 0) return 0;
+  if (slave_pid <= 0 && master_fd < 0) { return 0;
+}
 
   if (slave_pid > 0) {
     kill(slave_pid, SIGHUP);
@@ -130,8 +131,9 @@ int pty::close() {
   return status;
 }
 
-void sandpiper::pty::pty::write_input(const char* data, size_t len) {
-  if (master_fd < 0 || len == 0) return;
+void sandpiper::pty::pty::write_input(const char* data, size_t len) const {
+  if (master_fd < 0 || len == 0) { return;
+}
   ssize_t res = write(master_fd, data, len);
   (void)res;
 }

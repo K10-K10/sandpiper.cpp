@@ -21,7 +21,7 @@ class Window {
   int open_window();
   int close_window();
 
-  void begin_frame();
+  static void begin_frame();
   void end_frame();
   void change_window_title(const std::string& ntitle) {
     title_ = ntitle.data();

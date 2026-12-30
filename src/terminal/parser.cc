@@ -37,10 +37,12 @@ bool is_wide_codepoint(char32_t codepoint) {
 
 std::string parse_osc7_cwd(const std::string& payload) {
   constexpr std::string_view prefix = "file://";
-  if (payload.rfind(prefix, 0) != 0) return {};
+  if (payload.rfind(prefix, 0) != 0) { return {};
+}
 
   const size_t path_pos = payload.find('/', prefix.size());
-  if (path_pos == std::string::npos) return {};
+  if (path_pos == std::string::npos) { return {};
+}
 
   const std::string_view encoded_path(payload.data() + path_pos,
                                       payload.size() - path_pos);
@@ -49,11 +51,13 @@ std::string parse_osc7_cwd(const std::string& payload) {
   path.reserve(encoded_path.size());
   for (size_t i = 0; i < encoded_path.size(); ++i) {
     if (encoded_path[i] == '%' && i + 2 < encoded_path.size() &&
-        std::isxdigit(static_cast<unsigned char>(encoded_path[i + 1])) &&
-        std::isxdigit(static_cast<unsigned char>(encoded_path[i + 2]))) {
+        (std::isxdigit(static_cast<unsigned char>(encoded_path[i + 1])) != 0) &&
+        (std::isxdigit(static_cast<unsigned char>(encoded_path[i + 2])) != 0)) {
       auto hex = [](char c) -> int {
-        if (c >= '0' && c <= '9') return c - '0';
-        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+        if (c >= '0' && c <= '9') { return c - '0';
+}
+        if (c >= 'a' && c <= 'f') { return c - 'a' + 10;
+}
         return c - 'A' + 10;
       };
       path.push_back(static_cast<char>((hex(encoded_path[i + 1]) << 4) |
@@ -76,7 +80,8 @@ std::string format_osc_color_response(std::uint32_t color) {
     response += hex[(component >> 8) & 0xf];
     response += hex[(component >> 4) & 0xf];
     response += hex[component & 0xf];
-    if (shift != 0) response += '/';
+    if (shift != 0) { response += '/';
+}
   }
   response += "\x1b\\";
   return response;
@@ -108,13 +113,13 @@ bool parse_extended_color(const std::vector<std::uint16_t>& values,
       index = values.size();
       return false;
     }
-    const std::uint8_t idx =
+    const auto idx =
         static_cast<std::uint8_t>(values[index + 2] & 0xFF);
     if (idx < 16) {
       out_color = sandpiper::ui::style::sys16[idx];
     } else if (idx < 232) {
       constexpr auto to_rgb = [](std::uint8_t v) -> std::uint32_t {
-        return (v == 0) ? 0 : (55 + 40 * v);
+        return (v == 0) ? 0 : (55 + (40 * v));
       };
       const std::uint8_t c = idx - 16;
       const std::uint32_t r = to_rgb(c / 36);
@@ -122,7 +127,7 @@ bool parse_extended_color(const std::vector<std::uint16_t>& values,
       const std::uint32_t b = to_rgb(c % 6);
       out_color = (r << 16) | (g << 8) | b;
     } else {
-      const std::uint32_t v = 8 + 10 * (idx - 232);
+      const std::uint32_t v = 8 + (10 * (idx - 232));
       out_color = (v << 16) | (v << 8) | v;
     }
     index += 2;
@@ -236,7 +241,7 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
         } else if (ch >= '0' && ch <= '9') {
           const std::uint16_t digit = ch - '0';
           if (current_value_ <= (UINT16_MAX - digit) / 10) {
-            current_value_ = current_value_ * 10 + digit;
+            current_value_ = (current_value_ * 10) + digit;
           } else {
             current_value_ = UINT16_MAX;
           }
@@ -293,7 +298,7 @@ void sandpiper::terminal::Parser::feed(const std::string_view& ptr) {
       }
       default:
         sandpiper::support::log.warning << "Unsupported EscapeCode."
-                                        << std::endl;
+                                        << '\n';
         break;
     }
   }
@@ -405,7 +410,7 @@ void sandpiper::terminal::Parser::handle_CSI(
         this->screen_.clear_screen(3);
       } else {
         support::log.warning << "Parser: syntax error. 'J' args:" << values
-                             << std::endl;
+                             << '\n';
         break;
       }
       break;
@@ -419,7 +424,7 @@ void sandpiper::terminal::Parser::handle_CSI(
         this->screen_.clear_line(2);
       } else {
         support::log.warning << "Parser: syntax error. 'K' args:" << values
-                             << std::endl;
+                             << '\n';
       }
       break;
 
@@ -499,7 +504,7 @@ void sandpiper::terminal::Parser::handle_CSI(
         } else {
           support::log.warning
               << "Parser: syntax error. 'm' size:" << values.size()
-              << " args:" << values << std::endl;
+              << " args:" << values << '\n';
         }
         ++index;
       }
@@ -512,13 +517,13 @@ void sandpiper::terminal::Parser::handle_CSI(
       if (this->is_private_) {
         if (values.empty()) {
           sandpiper::support::log.warning
-              << "Parser: 'h' private values is empty." << std::endl;
+              << "Parser: 'h' private values is empty." << '\n';
           break;
         }
         for (const auto mode : values) {
           if (mode == 1049) {
             sandpiper::support::log.debug << "Enter Alternative screen."
-                                          << std::endl;
+                                          << '\n';
             this->screen_.backup();
             this->screen_.clear_screen(2);
             this->screen_.move_cursor(0, 0);
@@ -535,13 +540,13 @@ void sandpiper::terminal::Parser::handle_CSI(
       if (this->is_private_) {
         if (values.empty()) {
           sandpiper::support::log.warning
-              << "Parser: 'l' private values is empty." << std::endl;
+              << "Parser: 'l' private values is empty." << '\n';
           break;
         }
         for (const auto mode : values) {
           if (mode == 1049 || mode == 1047 || mode == 47) {
             sandpiper::support::log.debug << "Exit Alternative screen."
-                                          << std::endl;
+                                          << '\n';
             this->screen_.recover();
           } else if (mode == 25) {
             this->screen_.set_cursor_visible(false);
@@ -552,7 +557,8 @@ void sandpiper::terminal::Parser::handle_CSI(
     }
 
     case 'p': {
-      if (csi_intermediate_ != '$') break;
+      if (csi_intermediate_ != '$') { break;
+}
 
       for (const uint16_t mode : values) {
         uint16_t status = 0;
@@ -563,7 +569,8 @@ void sandpiper::terminal::Parser::handle_CSI(
         }
 
         std::string response = "\x1b[";
-        if (is_private_) response += '?';
+        if (is_private_) { response += '?';
+}
         response += std::to_string(mode) + ";" + std::to_string(status) + "$y";
         parent_.write_input(response);
       }
@@ -593,7 +600,8 @@ void sandpiper::terminal::Parser::handle_CSI(
     }
 
     case 't': {
-      if (values.empty()) break;
+      if (values.empty()) { break;
+}
       if (values[0] == 18) {
         std::string res = "\x1b[8;" + std::to_string(this->screen_.height()) +
                           ";" + std::to_string(this->screen_.width()) + "t";
@@ -609,7 +617,8 @@ void sandpiper::terminal::Parser::handle_CSI(
       break;
     }
     case 'c': {
-      if (this->is_private_) break;
+      if (this->is_private_) { break;
+}
       std::string res = "\x1b[?62;c";
       this->parent_.write_input(res.data(), res.size());
       break;
@@ -632,7 +641,7 @@ void sandpiper::terminal::Parser::handle_CSI(
 
     default:
       support::log.warning << "Unsupported CSI command:" << command
-                           << " args:" << values << std::endl;
+                           << " args:" << values << '\n';
       break;
   }
 }
@@ -640,7 +649,7 @@ void sandpiper::terminal::Parser::handle_CSI(
 void sandpiper::terminal::Parser::handle_OSC(const std::string& opt,
                                              const std::string& value) {
   support::log.debug << "OSC handle op: " << opt << "val : " << value
-                     << std::endl;
+                     << '\n';
   if (opt == "0") {
     sandpiper::ui::window.change_window_title(value);
     sandpiper::ui::window.change_icon_name(value);
@@ -655,6 +664,6 @@ void sandpiper::terminal::Parser::handle_OSC(const std::string& opt,
         format_osc_color_response(sandpiper::ui::style::default_bg));
   } else {
     support::log.warning << "Unsupported OSC command:" << opt
-                         << " val: " << value << std::endl;
+                         << " val: " << value << '\n';
   }
 }

@@ -47,7 +47,7 @@ std::string escape_for_log(std::string_view input) {
 namespace sandpiper::support {
 void sandpiper::support::Logger::commit(sandpiper::support::logger::type type,
                                         const std::string& msg) {
-  std::lock_guard<std::mutex> lock(this->mtx);
+  std::scoped_lock lock(this->mtx);
   if (type < std::min(this->f_logging_level_, this->p_logging_level_) ||
       msg.empty()) {
     return;
@@ -58,7 +58,8 @@ void sandpiper::support::Logger::commit(sandpiper::support::logger::type type,
   std::time_t seconds = ms / 1000;
   int remainder_ms = ms % 1000;
   std::tm* tm_info = std::localtime(&seconds);
-  std::string type_name, name;
+  std::string type_name;
+  std::string name;
   if (type == sandpiper::support::logger::type::debug) {
     type_name = "\e[32mDBUG\e[0m";
     name = "DBUG";
@@ -75,15 +76,14 @@ void sandpiper::support::Logger::commit(sandpiper::support::logger::type type,
   if (this->is_activate_print_ && type >= this->p_logging_level_) {
     std::cout << "[" << std::put_time(tm_info, "%Y-%m-%d %H:%M:%S") << '.'
               << std::setfill('0') << std::setw(3) << remainder_ms << "]"
-              << " [" << type_name << "] " << msg << std::endl;
+              << " [" << type_name << "] " << msg << '\n';
   }
   if (this->is_activate_file_ && type >= this->f_logging_level_) {
     if (this->ofs_.is_open()) {
       this->ofs_ << "[" << std::put_time(tm_info, "%Y-%m-%d %H:%M:%S") << '.'
                  << std::setfill('0') << std::setw(3) << remainder_ms << "]"
-                 << " [" << name << "] " << msg << std::endl;
+                 << " [" << name << "] " << msg << '\n';
     }
   }
-  return;
-}
+  }
 }  // namespace sandpiper::support

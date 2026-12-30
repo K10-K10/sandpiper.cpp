@@ -63,12 +63,16 @@ std::string codepoint_to_utf8(unsigned int cp) {
 AppContext::Point normalize_selection_point(AppContext& context, double mouse_x,
                                             double mouse_y,
                                             GLFWwindow* window) {
-  int window_width = 1, window_height = 1;
-  int framebuffer_width = 1, framebuffer_height = 1;
+  int window_width = 1;
+  int window_height = 1;
+  int framebuffer_width = 1;
+  int framebuffer_height = 1;
   glfwGetWindowSize(window, &window_width, &window_height);
   glfwGetFramebufferSize(window, &framebuffer_width, &framebuffer_height);
-  if (window_width <= 0) window_width = 1;
-  if (window_height <= 0) window_height = 1;
+  if (window_width <= 0) { window_width = 1;
+}
+  if (window_height <= 0) { window_height = 1;
+}
 
   const double fb_x =
       mouse_x * static_cast<double>(framebuffer_width) / window_width;
@@ -99,11 +103,13 @@ bool selection_before(const AppContext::Point& lhs,
 }
 
 std::string selected_text(AppContext& context) {
-  if (!context.has_selection) return {};
+  if (!context.has_selection) { return {};
+}
 
   AppContext::Point start = context.selection_anchor;
   AppContext::Point end = context.selection_end;
-  if (selection_before(end, start)) std::swap(start, end);
+  if (selection_before(end, start)) { std::swap(start, end);
+}
 
   const auto& screen = context.pty->screen();
   const auto& scrollback = screen.scrollback_rows();
@@ -113,11 +119,12 @@ std::string selected_text(AppContext& context) {
     const sandpiper::terminal::Row* scrollback_row =
         row < scrollback.size() ? &scrollback[row] : nullptr;
     const std::vector<sandpiper::terminal::Cell>* cells = nullptr;
-    if (scrollback_row) {
+    if (scrollback_row != nullptr) {
       cells = &scrollback_row->row;
     } else {
       const std::size_t active_row = row - scrollback.size();
-      if (active_row >= screen.height()) break;
+      if (active_row >= screen.height()) { break;
+}
       cells = nullptr;
       // Active cells are handled directly below.
       (void)active_row;
@@ -129,14 +136,16 @@ std::string selected_text(AppContext& context) {
 
     for (uint16_t col = row_start; col <= row_end; ++col) {
       sandpiper::terminal::Cell cell;
-      if (cells) {
-        if (col >= cells->size()) break;
+      if (cells != nullptr) {
+        if (col >= cells->size()) { break;
+}
         cell = (*cells)[col];
       } else {
         const std::size_t active_row = row - scrollback.size();
         const std::size_t index =
-            active_row * screen.width() + static_cast<std::size_t>(col);
-        if (index >= screen.active_grid().size()) break;
+            (active_row * screen.width()) + static_cast<std::size_t>(col);
+        if (index >= screen.active_grid().size()) { break;
+}
         cell = screen.active_grid()[index];
       }
 
@@ -159,7 +168,8 @@ std::string selected_text(AppContext& context) {
               sandpiper::terminal::CellFlags::WRAP);
         }
       }
-      if (!wrapped) out.push_back('\n');
+      if (!wrapped) { out.push_back('\n');
+}
     }
   }
 
@@ -170,7 +180,8 @@ std::string selected_text(AppContext& context) {
 }
 
 void scroll_to_bottom(AppContext& context) {
-  if (context.scrollback_offset == 0) return;
+  if (context.scrollback_offset == 0) { return;
+}
   context.scrollback_offset = 0;
   context.needs_redraw = true;
 }
@@ -178,7 +189,8 @@ void scroll_to_bottom(AppContext& context) {
 void setup_input_callbacks(GLFWwindow* win) {
   glfwSetCharCallback(win, [](GLFWwindow* w, unsigned int codepoint) {
     auto* context = static_cast<AppContext*>(glfwGetWindowUserPointer(w));
-    if (!context || !context->pty) return;
+    if (!context || !context->pty) { return;
+}
     scroll_to_bottom(*context);
     context->pty->write_input(codepoint_to_utf8(codepoint));
   });
@@ -186,10 +198,12 @@ void setup_input_callbacks(GLFWwindow* win) {
   glfwSetKeyCallback(win, [](GLFWwindow* w, int key, int scancode, int action,
                              int mods) {
     (void)scancode;
-    if (action != GLFW_PRESS && action != GLFW_REPEAT) return;
+    if (action != GLFW_PRESS && action != GLFW_REPEAT) { return;
+}
 
     auto* context = static_cast<AppContext*>(glfwGetWindowUserPointer(w));
-    if (!context || !context->pty) return;
+    if (!context || !context->pty) { return;
+}
     auto* p = context->pty;
 
     if (mods & GLFW_MOD_CONTROL) {
@@ -288,20 +302,21 @@ void setup_input_callbacks(GLFWwindow* win) {
 
 void windowCloseCallback(GLFWwindow* window) {
   auto* context = static_cast<AppContext*>(glfwGetWindowUserPointer(window));
-  if (!context || !context->pty) {
+  if ((context == nullptr) || (context->pty == nullptr)) {
     sandpiper::support::log.error
         << "Cannot handle window close without an application context."
-        << std::endl;
+        << '\n';
     glfwSetWindowShouldClose(window, GLFW_FALSE);
     return;
   }
 
-  if (!context->pty->procsss_running()) return;
+  if (!context->pty->procsss_running()) { return;
+}
 
   glfwSetWindowShouldClose(window, GLFW_FALSE);
-  if (!context->close_popup || !context->close_popup->open()) {
+  if ((context->close_popup == nullptr) || !context->close_popup->open()) {
     sandpiper::support::log.error
-        << "Failed to open the child-process confirmation popup." << std::endl;
+        << "Failed to open the child-process confirmation popup." << '\n';
   }
 }
 
@@ -321,11 +336,12 @@ int main() {
         sandpiper::support::logger::type::info);
     sandpiper::support::log.activate_debug_file(true);
 #endif
-    sandpiper::support::log.info << "start" << std::endl;
+    sandpiper::support::log.info << "start" << '\n';
     sandpiper::ui::Render render;
     sandpiper::ui::window.open_window();
     sandpiper::config::Config config = sandpiper::config::load();
-    int fb_width = 0, fb_height = 0;
+    int fb_width = 0;
+    int fb_height = 0;
     glfwGetFramebufferSize(sandpiper::ui::window.window(), &fb_width,
                            &fb_height);
     render.setup(config.font.path, config.font.size, fb_width, fb_height);
@@ -351,12 +367,15 @@ int main() {
         sandpiper::ui::window.window(),
         [](GLFWwindow* w, int button, int action, int mods) {
           (void)mods;
-          if (button != GLFW_MOUSE_BUTTON_LEFT) return;
+          if (button != GLFW_MOUSE_BUTTON_LEFT) { return;
+}
           auto* c = static_cast<AppContext*>(glfwGetWindowUserPointer(w));
-          if (!c) return;
+          if (!c) { return;
+}
 
           if (action == GLFW_PRESS) {
-            double x = 0.0, y = 0.0;
+            double x = 0.0;
+            double y = 0.0;
             glfwGetCursorPos(w, &x, &y);
             c->selection_anchor = normalize_selection_point(*c, x, y, w);
             c->selection_end = c->selection_anchor;
@@ -375,7 +394,8 @@ int main() {
     glfwSetCursorPosCallback(
         sandpiper::ui::window.window(), [](GLFWwindow* w, double x, double y) {
           auto* c = static_cast<AppContext*>(glfwGetWindowUserPointer(w));
-          if (!c || !c->selecting) return;
+          if (!c || !c->selecting) { return;
+}
           c->selection_end = normalize_selection_point(*c, x, y, w);
           c->has_selection = c->selection_anchor.row != c->selection_end.row ||
                              c->selection_anchor.col != c->selection_end.col;
@@ -385,10 +405,12 @@ int main() {
     glfwSetFramebufferSizeCallback(
         sandpiper::ui::window.window(),
         [](GLFWwindow* w, int width, int height) {
-          if (width <= 0 || height <= 0) return;
+          if (width <= 0 || height <= 0) { return;
+}
 
           auto* c = static_cast<AppContext*>(glfwGetWindowUserPointer(w));
-          if (!c) return;
+          if (!c) { return;
+}
 
           if (c->render->resize(static_cast<uint16_t>(width),
                                 static_cast<uint16_t>(height),
@@ -416,7 +438,8 @@ int main() {
                                                              double yoffset) {
       (void)xoffset;
       auto* c = static_cast<AppContext*>(glfwGetWindowUserPointer(w));
-      if (!c || !c->pty || yoffset == 0.0) return;
+      if (!c || !c->pty || yoffset == 0.0) { return;
+}
 
       const std::size_t max_offset = c->pty->screen().scrollback_rows().size();
       const std::size_t previous_offset = c->scrollback_offset;
@@ -437,13 +460,13 @@ int main() {
 
     sandpiper::support::log.debug << "window open. size(" << fb_width << ", "
                                   << fb_height << ") col:" << cols
-                                  << " rows:" << rows << std::endl;
+                                  << " rows:" << rows << '\n';
     const auto initialization_elapsed =
         std::chrono::duration_cast<std::chrono::microseconds>(
             std::chrono::steady_clock::now() - initialization_start);
     sandpiper::support::log.info
         << "Initialization elapsed_us=" << initialization_elapsed.count()
-        << std::endl;
+        << '\n';
 
     const auto redraw_minimum_interval =
         std::chrono::duration<double>(1.0 / 60.0);
@@ -461,9 +484,11 @@ int main() {
           break;
         }
         has_data |= chunk_has_data;
-        if (!chunk_has_data) break;
+        if (!chunk_has_data) { break;
+}
       }
-      if (!pty_running) break;
+      if (!pty_running) { break;
+}
       if (has_data) {
         ctx.needs_redraw = true;
       }
@@ -483,7 +508,8 @@ int main() {
         if (ctx.has_selection) {
           AppContext::Point start = ctx.selection_anchor;
           AppContext::Point end = ctx.selection_end;
-          if (selection_before(end, start)) std::swap(start, end);
+          if (selection_before(end, start)) { std::swap(start, end);
+}
 
           const std::size_t scrollback_size =
               pty.screen().scrollback_rows().size();
@@ -521,17 +547,17 @@ int main() {
         << ", render_max_us=" << render.get_max_elapsed()
         << ", parser_feeds=" << pty.parser().get_feed_count()
         << ", parser_avg_us=" << pty.parser().get_avg()
-        << ", parser_max_us=" << pty.parser().get_max_elapsed() << std::endl;
+        << ", parser_max_us=" << pty.parser().get_max_elapsed() << '\n';
     close_popup.close();
     pty.close();
     sandpiper::ui::window.close_window();
     const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
         std::chrono::steady_clock::now() - initialization_start);
     sandpiper::support::log.info << "close total_us=" << elapsed.count()
-                                 << std::endl;
+                                 << '\n';
     return 0;
   } catch (const std::exception& e) {
-    sandpiper::support::log.error << "Fatal error: " << e.what() << std::endl;
+    sandpiper::support::log.error << "Fatal error: " << e.what() << '\n';
     return 1;
   }
 }

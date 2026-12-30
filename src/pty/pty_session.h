@@ -33,9 +33,9 @@ class pty {
 
   sandpiper::terminal::Screen& screen() { return this->screen_; }
 
-  bool procsss_running();
+  bool procsss_running() const;
   bool poll_once(bool& has_data);
-  void write_input(const char* data, size_t len);
+  void write_input(const char* data, size_t len) const;
   void write_input(std::string_view sv);
 
   void resize(uint16_t cols, uint16_t rows);

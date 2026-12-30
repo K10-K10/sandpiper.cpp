@@ -67,7 +67,7 @@ class Render {
                      bool enabled = true);
   void clear_selection();
   void draw_line(float x1, float y1, float x2, float y2, uint32_t color,
-                 float line_width = 1.0f);
+                 float line_width = 1.0f) const;
 
   void change_font(const std::string& font_path);
   uint8_t cell_height() { return this->cell_height_; }

@@ -24,10 +24,10 @@
 namespace {
 std::string trim(std::string_view sv) {
   auto is_space = [](unsigned char ch) { return std::isspace(ch); };
-  while (!sv.empty() && is_space(static_cast<unsigned char>(sv.front()))) {
+  while (!sv.empty() && (is_space(static_cast<unsigned char>(sv.front())) != 0)) {
     sv.remove_prefix(1);
   }
-  while (!sv.empty() && is_space(static_cast<unsigned char>(sv.back()))) {
+  while (!sv.empty() && (is_space(static_cast<unsigned char>(sv.back())) != 0)) {
     sv.remove_suffix(1);
   }
   return std::string(sv);
@@ -64,7 +64,7 @@ std::pair<std::string, std::string> read_toml(const std::string& line,
   if (key.empty() || value.empty()) {
     sandpiper::support::log.warning
         << "Config: empty key or value at ~/.config/sandpiper/config" << "("
-        << line_no << ")" << std::endl;
+        << line_no << ")" << '\n';
     return {"", ""};
   }
   return {key, unquote(value)};
@@ -95,12 +95,12 @@ void update_config(const std::pair<std::string, std::string>& val,
       config.colors.theme = value;
     } else {
       sandpiper::support::log.warning
-          << "Configuration error: unregistered configuration." << std::endl;
+          << "Configuration error: unregistered configuration." << '\n';
     }
   } catch (const std::exception& e) {
     sandpiper::support::log.warning
         << "Configuration error: unregistered configuration '" << key << "'"
-        << std::endl;
+        << '\n';
   }
 }
 
@@ -111,8 +111,8 @@ bool exist_font_path(const std::string& path) {
 std::string get_default_mono_font_path() {
   std::array<char, 256> buffer;
   std::string result;
-  FILE* pipe = popen("fc-match -f \"%{file}\\n\" monospace", "r");
-  if (!pipe) {
+  FILE* pipe = popen(R"(fc-match -f "%{file}\n" monospace)", "r");
+  if (pipe == nullptr) {
     return "";
   }
   while (fgets(buffer.data(), buffer.size(), pipe) != nullptr) {
@@ -171,7 +171,8 @@ std::string to_string(const FieldPtr& ptr) {
 bool set_value(Config& config, std::string_view key, std::string_view value) {
   auto fields = make_fields(config);
   auto it = fields.find(key);
-  if (it == fields.end()) return false;
+  if (it == fields.end()) { return false;
+}
 
   std::visit(
       [value](auto* p) {
@@ -195,7 +196,8 @@ bool set_value(Config& config, std::string_view key, std::string_view value) {
 std::string get_value(const Config& config, std::string_view key) {
   auto fields = make_fields(const_cast<Config&>(config));
   auto it = fields.find(key);
-  if (it == fields.end()) return "";
+  if (it == fields.end()) { return "";
+}
   return to_string(it->second);
 }
 
@@ -212,13 +214,13 @@ std::string format_all(const Config& config) {
 void sandpiper::config::check_config(sandpiper::config::Config& config) {
   if (config.font.size <= 1) {
     sandpiper::support::log.warning
-        << "Configuration error: font_size must be 1 or greater." << std::endl;
+        << "Configuration error: font_size must be 1 or greater." << '\n';
     config.font.size = 16;
   }
   if (!exist_font_path(config.font.path)) {
     sandpiper::support::log.warning
         << "Configuration error: The specified font_path does not exist."
-        << std::endl;
+        << '\n';
     config.font.path = get_default_mono_font_path();
   }
   if (!config.font.fallback_path.empty() &&
@@ -226,7 +228,7 @@ void sandpiper::config::check_config(sandpiper::config::Config& config) {
     sandpiper::support::log.warning << "Configuration error: The specified "
                                        "font_fallback_path does not exist. The "
                                        "value cleared."
-                                    << std::endl;
+                                    << '\n';
     config.font.fallback_path.clear();
   }
   // TODO: impl continue
@@ -234,23 +236,23 @@ void sandpiper::config::check_config(sandpiper::config::Config& config) {
 
 sandpiper::config::Config sandpiper::config::load() {
   const char* home = std::getenv("HOME");
-  if (!home) {
-    return sandpiper::config::Config();
+  if (home == nullptr) {
+    return {};
   }
   const std::filesystem::path config_file =
       std::filesystem::path(home) / ".config/sandpiper/config";
   if (!std::filesystem::is_regular_file(config_file)) {
     sandpiper::support::log.info
         << "The configuration file ~/.config/sandpiper/config does not exist."
-        << std::endl;
-    return sandpiper::config::Config();
+        << '\n';
+    return {};
   }
   std::ifstream file(config_file);
   if (!file) {
     sandpiper::support::log.info
         << "The configuration file ~/.config/sandpiper/config does not exist."
-        << std::endl;
-    return sandpiper::config::Config();
+        << '\n';
+    return {};
   }
   sandpiper::config::Config config;
   std::string line;
@@ -259,7 +261,8 @@ sandpiper::config::Config sandpiper::config::load() {
   while (file && std::getline(file, line)) {
     ++line_num;
     auto val = read_toml(line, line_num);
-    if (val.first.empty()) continue;
+    if (val.first.empty()) { continue;
+}
     update_config(val, config);
   }
   check_config(config);

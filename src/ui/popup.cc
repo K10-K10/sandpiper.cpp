@@ -12,8 +12,10 @@
 #include <string>
 
 bool sandpiper::ui::Popup::open() {
-  if (window_ != nullptr) return true;
-  if (parent_ == nullptr) return false;
+  if (window_ != nullptr) { return true;
+}
+  if (parent_ == nullptr) { return false;
+}
 
   confirmed_ = false;
   should_close_ = false;
@@ -26,14 +28,16 @@ bool sandpiper::ui::Popup::open() {
                        nullptr, this->parent_);
   glfwDefaultWindowHints();
 
-  if (!this->window_) return false;
+  if (this->window_ == nullptr) { return false;
+}
 
   glfwSetWindowUserPointer(this->window_, this);
   glfwSetKeyCallback(this->window_, key_callback);
   glfwSetMouseButtonCallback(this->window_, mouse_button_callback);
   glfwSetWindowCloseCallback(this->window_, [](GLFWwindow* window) {
     auto* self = static_cast<Popup*>(glfwGetWindowUserPointer(window));
-    if (!self) return;
+    if (!self) { return;
+}
     self->confirmed_ = false;
     self->should_close_ = true;
     glfwSetWindowShouldClose(window, GLFW_FALSE);
@@ -61,11 +65,12 @@ bool sandpiper::ui::Popup::open() {
 
   auto write_line = [this, columns, rows](std::size_t row,
                                           const std::string& text) {
-    if (row >= rows) return;
+    if (row >= rows) { return;
+}
     auto& grid = screen_->active_grid();
     for (std::size_t col = 0; col < std::min<std::size_t>(text.size(), columns);
          ++col) {
-      grid[row * columns + col].c = static_cast<unsigned char>(text[col]);
+      grid[(row * columns) + col].c = static_cast<unsigned char>(text[col]);
     }
   };
   write_line(1, message_);
@@ -73,10 +78,10 @@ bool sandpiper::ui::Popup::open() {
   const std::string yes = "[ Yes ]";
   const std::string no = "[ No ]";
   const std::size_t yes_col =
-      columns / 4 > yes.size() / 2 ? columns / 4 - yes.size() / 2 : 0;
+      columns / 4 > yes.size() / 2 ? (columns / 4) - (yes.size() / 2) : 0;
   const std::size_t no_col = std::min<std::size_t>(
       columns - std::min<std::size_t>(columns, no.size()),
-      columns * 3 / 4 - std::min<std::size_t>(columns * 3 / 4, no.size() / 2));
+      (columns * 3 / 4) - std::min<std::size_t>(columns * 3 / 4, no.size() / 2));
   choices.replace(yes_col, std::min(yes.size(), choices.size() - yes_col),
                   yes.substr(0, choices.size() - yes_col));
   choices.replace(no_col, std::min(no.size(), choices.size() - no_col),
@@ -91,7 +96,7 @@ bool sandpiper::ui::Popup::open() {
 
 void sandpiper::ui::Popup::refresh_callback(GLFWwindow* w) {
   auto* self = static_cast<Popup*>(glfwGetWindowUserPointer(w));
-  if (self) {
+  if (self != nullptr) {
     self->needs_redraw_ = true;
   }
 }
@@ -101,7 +106,7 @@ bool sandpiper::ui::Popup::render_frame() {
     return false;
   }
 
-  if (should_close_ || glfwWindowShouldClose(window_)) {
+  if (should_close_ || (glfwWindowShouldClose(window_) != 0)) {
     close();
     return false;
   }
@@ -111,7 +116,7 @@ bool sandpiper::ui::Popup::render_frame() {
   }
 
   glfwMakeContextCurrent(window_);
-  glClearColor(0.15f, 0.15f, 0.15f, 1.0f);
+  glClearColor(0.15F, 0.15F, 0.15F, 1.0F);
   glClear(GL_COLOR_BUFFER_BIT);
 
   if (screen_) {
@@ -133,17 +138,20 @@ void sandpiper::ui::Popup::close() {
     glfwDestroyWindow(window_);
     window_ = nullptr;
   }
-  if (parent_ != nullptr) glfwMakeContextCurrent(parent_);
+  if (parent_ != nullptr) { glfwMakeContextCurrent(parent_);
+}
 }
 
 void sandpiper::ui::Popup::key_callback(GLFWwindow* w, int key, int scancode,
                                         int action, int mods) {
   (void)scancode;
   (void)mods;
-  if (action != GLFW_PRESS) return;
+  if (action != GLFW_PRESS) { return;
+}
 
   auto* self = static_cast<Popup*>(glfwGetWindowUserPointer(w));
-  if (!self) return;
+  if (self == nullptr) { return;
+}
 
   if (key == GLFW_KEY_Y) {
     self->confirmed_ = true;
@@ -157,10 +165,12 @@ void sandpiper::ui::Popup::key_callback(GLFWwindow* w, int key, int scancode,
 void sandpiper::ui::Popup::mouse_button_callback(GLFWwindow* w, int button,
                                                  int action, int mods) {
   (void)mods;
-  if (button != GLFW_MOUSE_BUTTON_LEFT || action != GLFW_PRESS) return;
+  if (button != GLFW_MOUSE_BUTTON_LEFT || action != GLFW_PRESS) { return;
+}
 
   auto* self = static_cast<Popup*>(glfwGetWindowUserPointer(w));
-  if (!self) return;
+  if (self == nullptr) { return;
+}
 
   double x = 0.0;
   double y = 0.0;
@@ -179,7 +189,8 @@ void sandpiper::ui::Popup::mouse_button_callback(GLFWwindow* w, int button,
       self->render_ ? 3.0 * self->render_->cell_height() / scale_y : 0.0;
   const double choices_height =
       self->render_ ? self->render_->cell_height() / scale_y : 0.0;
-  if (y < choices_top || y > choices_top + choices_height) return;
+  if (y < choices_top || y > choices_top + choices_height) { return;
+}
 
   self->confirmed_ = x * scale_x < framebuffer_width * 0.5;
   self->should_close_ = true;

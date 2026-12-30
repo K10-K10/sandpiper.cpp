@@ -2,6 +2,7 @@
 #include "terminal/screen.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdio>
 #include <fstream>
 #include <iomanip>
@@ -17,7 +18,7 @@ bool Screen::is_range(uint16_t w, uint16_t h) const {
 }
 
 uint32_t Screen::calc_index(uint16_t x, uint16_t y) const {
-  return static_cast<uint32_t>(y) * width_ + x;
+  return (static_cast<uint32_t>(y) * width_) + x;
 }
 
 bool Screen::end_of_line(uint16_t x) const { return x >= width_; }
@@ -77,7 +78,8 @@ void Screen::backspace() {
 }
 
 void Screen::scroll_up(uint16_t lines) {
-  if (lines == 0 || height_ == 0) return;
+  if (lines == 0 || height_ == 0) { return;
+}
 
   const uint16_t rows_to_scroll = std::min(lines, height_);
   for (uint16_t l = 0; l < rows_to_scroll; ++l) {
@@ -98,7 +100,8 @@ void Screen::scroll_up(uint16_t lines) {
 }
 
 void Screen::scroll_down(uint16_t lines) {
-  if (lines == 0 || height_ == 0) return;
+  if (lines == 0 || height_ == 0) { return;
+}
 
   const uint16_t rows_to_scroll = std::min(lines, height_);
   const size_t cells_to_scroll = static_cast<size_t>(rows_to_scroll) * width_;
@@ -109,7 +112,8 @@ void Screen::scroll_down(uint16_t lines) {
 }
 
 void Screen::new_line(bool is_wrap) {
-  if (!is_wrap) wrap_next_ = false;
+  if (!is_wrap) { wrap_next_ = false;
+}
   if (cursor_y_ + 1 < height_) {
     ++cursor_y_;
   } else {
@@ -119,7 +123,8 @@ void Screen::new_line(bool is_wrap) {
 
 int Screen::insert_cell(std::vector<Cell>& grid, uint16_t x, uint16_t y,
                         Cell c) {
-  if (!is_range(x, y)) return 0;
+  if (!is_range(x, y)) { return 0;
+}
   grid[calc_index(x, y)] = c;
   return 1;
 }
@@ -139,7 +144,8 @@ void Screen::put_char(const Cell& cell, uint8_t cell_width) {
   }
 
   Cell leading_cell = cell;
-  if (span > 1) leading_cell.add_flag(CellFlags::WIDE_CHAR);
+  if (span > 1) { leading_cell.add_flag(CellFlags::WIDE_CHAR);
+}
   active_grid_[calc_index(cursor_x_, cursor_y_)] = leading_cell;
 
   for (uint16_t offset = 1; offset < span; ++offset) {
@@ -173,9 +179,10 @@ void Screen::clear() {
 }
 
 void Screen::clear_screen(uint8_t mode) {
-  if (active_grid_.empty()) return;
+  if (active_grid_.empty()) { return;
+}
 
-  uint32_t grid_size = static_cast<uint32_t>(active_grid_.size());
+  auto grid_size = static_cast<uint32_t>(active_grid_.size());
   uint32_t cur =
       std::min<uint32_t>(calc_index(cursor_x_, cursor_y_), grid_size);
 
@@ -190,9 +197,10 @@ void Screen::clear_screen(uint8_t mode) {
 }
 
 void Screen::clear_line(uint8_t mode) {
-  if (active_grid_.empty()) return;
+  if (active_grid_.empty()) { return;
+}
 
-  uint32_t grid_size = static_cast<uint32_t>(active_grid_.size());
+  auto grid_size = static_cast<uint32_t>(active_grid_.size());
   uint32_t row_start = calc_index(0, cursor_y_);
   uint32_t row_end = std::min<uint32_t>(row_start + width_, grid_size);
   uint32_t cur = std::min<uint32_t>(calc_index(cursor_x_, cursor_y_), row_end);
@@ -213,7 +221,8 @@ void Screen::clear_line(uint8_t mode) {
 void Screen::delete_chars(uint16_t count) {
   wrap_next_ = false;
   const uint16_t delete_count = std::min<uint16_t>(count, width_ - cursor_x_);
-  if (delete_count == 0) return;
+  if (delete_count == 0) { return;
+}
 
   const size_t row_start = static_cast<size_t>(cursor_y_) * width_;
   auto row_begin = active_grid_.begin() + row_start;
@@ -248,7 +257,8 @@ void Screen::resize(uint16_t width, uint16_t height) {
       const size_t new_row_start = static_cast<size_t>(y) * new_w;
       for (uint16_t x = 0; x < copy_w; ++x) {
         const size_t old_index = old_row_start + x;
-        if (old_index >= grid.size()) break;
+        if (old_index >= grid.size()) { break;
+}
         resized_grid[new_row_start + x] = grid[old_index];
       }
     }
@@ -271,7 +281,8 @@ void Screen::resize(uint16_t width, uint16_t height) {
 void Screen::dump_debug_json(const std::string& path) const {
   std::string tmp_path = path + ".tmp";
   std::ofstream out(tmp_path, std::ios::trunc);
-  if (!out) return;
+  if (!out) { return;
+}
 
   out << "{\n"
       << "  \"width\": " << width_ << ",\n"
@@ -286,7 +297,8 @@ void Screen::dump_debug_json(const std::string& path) const {
     out << "    {\"c\":" << static_cast<uint32_t>(cell.c)
         << ",\"fg\":" << cell.fg << ",\"bg\":" << cell.bg
         << ",\"flags\":" << cell.flags << "}";
-    if (i + 1 < total) out << ",";
+    if (i + 1 < total) { out << ",";
+}
     out << "\n";
   }
 
@@ -303,7 +315,7 @@ void Screen::backup() {
     this->save_scrollback_rows_ = std::move(this->scrollback_rows_);
 
     this->active_grid_.clear();
-    this->active_grid_.resize(this->width_ * this->height_);
+    this->active_grid_.resize(static_cast<size_type>(this->width_ * this->height_));
     this->scrollback_rows_.clear();
 
     this->save_cursor_x_ = this->cursor_x_;

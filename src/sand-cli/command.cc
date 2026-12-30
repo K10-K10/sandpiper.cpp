@@ -23,7 +23,7 @@ int sandpiper::sand_cli::version() {
       std::string(sandpiper::support::CPP_STANDARD_NAME) + ")\n" +
       "  - CMake: " + std::string(sandpiper::support::CMAKE_VERSION) + "\n\n" +
       "GRAPHICS\n" + "  - OpenGL: " +
-      (gl_ver && *gl_ver ? gl_ver
+      ((gl_ver != nullptr) && (*gl_ver != 0) ? gl_ver
                          : "runtime version (available after a window "
                            "opens)") +
       "\n" + "  - GLFW: " + std::string(sandpiper::support::GLFW_VERSION) +
@@ -43,7 +43,7 @@ int sandpiper::sand_cli::sand_logo() { return 0; }
 
 int sandpiper::sand_cli::read_config() {
   std::cout << sandpiper::config::format_all(sandpiper::config::load())
-            << std::endl;
+            << '\n';
   return 0;
 }
 
@@ -59,7 +59,8 @@ int sandpiper::sand_cli::exec(std::string_view input) {
   while (!input.empty() && (input.back() == ' ' || input.back() == '\t')) {
     input.remove_suffix(1);
   }
-  if (input.empty()) return 1;
+  if (input.empty()) { return 1;
+}
 
   const size_t space_pos = input.find_first_of(" \t");
 
@@ -85,8 +86,7 @@ int sandpiper::sand_cli::exec(std::string_view input) {
   if (args == "--list-fonts") {
     sandpiper::sand_cli::show_font_list();
     return 0;
-  } else {
-    sandpiper::sand_cli::help();
+  }     sandpiper::sand_cli::help();
     return 1;
-  }
+ 
 }

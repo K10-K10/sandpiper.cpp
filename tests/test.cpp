@@ -27,7 +27,7 @@ int main() {
                  make_cell('C', true), make_cell('c')});
 
   auto sc = screen.active_grid();
-  std::cout << static_cast<char>(sc[0].c) << std::endl;
+  std::cout << static_cast<char>(sc[0].c) << '\n';
   screen.move_cursor(1, 2);
 
   sandpiper::terminal::Screen alternate_screen(2, 4);

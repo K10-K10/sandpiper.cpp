@@ -39,7 +39,7 @@ class Parser {
  private:
   void handle_CSI(unsigned char command,
                   const std::vector<std::uint16_t>& values);
-  void handle_OSC(const std::string& command, const std::string& value);
+  void handle_OSC(const std::string& opt, const std::string& value);
   void save_cursor_position();
   void restore_cursor_position();
 
